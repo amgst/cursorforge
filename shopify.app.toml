@@ -23,3 +23,9 @@ scopes = "read_files,write_files"
 
 [auth]
 redirect_urls = [ "https://cursorforge-two.vercel.app/api/auth" ]
+
+# Storefront network access (required for theme app extensions from Dec 8, 2026).
+# The cursor embed's activity heartbeat fetches ACTIVITY_PUBLIC_URL; keep this in sync with it.
+# Embed assets (asset_url) and cursor images in Shopify Files are served by Shopify and need no entry.
+[network_access]
+allowed_sources = [ "https://cursorforge-two.vercel.app", "https://cursorforge.wbify.com" ]
