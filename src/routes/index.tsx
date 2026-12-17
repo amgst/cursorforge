@@ -48,7 +48,6 @@ type Designs = Record<StateTab, Design>;
 interface Trail { style: TrailStyle | "off"; length: number; size: number; color: string | null }
 type InspectorTab = "cursor" | "trail" | "background" | "cart";
 interface SummaryItem { tab: InspectorTab; label: string; value: string }
-const INSPECTOR_TABS: Array<{ id: InspectorTab; label: string }> = [{ id: "cursor", label: "Cursor" }, { id: "trail", label: "Trail" }, { id: "background", label: "Background" }, { id: "cart", label: "Add to cart" }];
 type PublishState = "preview" | "never" | "published" | "standard" | "changed";
 
 function newDesign(): Design {
@@ -107,7 +106,7 @@ function CursorStudio() {
   // The store shows the normal computer cursor (published with enabled: false).
   const [liveStandard, setLiveStandard] = useState(false);
   const [resetting, setResetting] = useState(false);
-  const [inspectorTab, setInspectorTab] = useState<InspectorTab>("cursor");
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab | null>("cursor");
   const [stageTone, setStageTone] = useState<"Dark" | "Light">("Light");
   const [libraryOpen, setLibraryOpen] = useState(true);
   const [openCategories, setOpenCategories] = useState<string[]>(["Holiday", "New Year"]);
@@ -384,7 +383,7 @@ function CursorStudio() {
         {drawing ? <div className="cursor-grid flex flex-1 bg-workshop"><DrawPad color={current.color} onColorChange={(color) => updateDesign({ color })} onCancel={() => setDrawing(false)} onDone={(file) => handleUpload(file, { hotspotX: 0, hotspotY: 0 })}/></div> : <div ref={previewRef} className={`${stageTone === "Dark" ? "preview-stage" : "preview-stage-light"} cursor-grid cursor-preview relative flex-1 overflow-hidden bg-workshop`} style={{ cursor: previewDesign ? "none" : shownTab.systemCursor }} onPointerMove={(event) => { const box = event.currentTarget.getBoundingClientRect(); setCursorPosition({ x: ((event.clientX - box.left) / box.width) * 100, y: ((event.clientY - box.top) / box.height) * 100 }); setHoveredZone(((event.target as HTMLElement).closest<HTMLElement>("[data-cursor-zone]")?.dataset["cursorZone"] as StateTab | undefined) ?? "default"); }} onPointerLeave={() => setHoveredZone(null)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); handleUpload(event.dataTransfer.files[0]); }}>
           {/* A mini storefront: hover each area to see the cursor shoppers get there; click one to edit that state. */}
           <div className="absolute inset-0 grid place-items-center overflow-y-auto px-4 py-10"><div className="grid w-full max-w-xl grid-cols-2 gap-3">
-            {STATE_TABS.map((item) => <PreviewZone key={item.id} tab={item} active={activeState === item.id} standard={designFor(item.id) === null} onSelect={() => { setActiveState(item.id); setDrawing(false); }} onAddToCart={effects.cart_burst ? burstAt : undefined}/>)}
+            {STATE_TABS.map((item) => <PreviewZone key={item.id} tab={item} active={activeState === item.id} standard={designFor(item.id) === null} onSelect={() => { setActiveState(item.id); setDrawing(false); setInspectorTab("cursor"); }} onAddToCart={effects.cart_burst ? burstAt : undefined}/>)}
           </div></div>
           <canvas ref={effectsCanvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-[5] size-full" />
           <canvas ref={trailCanvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 size-full" />
@@ -398,8 +397,7 @@ function CursorStudio() {
       </main>
 
       <aside className="scroll-slim order-3 rounded-xl border border-border bg-panel p-4 shadow-sm lg:sticky lg:top-3 lg:h-[calc(100vh-5rem)] lg:self-start lg:overflow-y-auto ">
-        <LiveSummary heading={summaryHeading} items={summaryItems} onSelect={setInspectorTab}/>
-        <InspectorTabs active={inspectorTab} onChange={setInspectorTab} badges={{ trail: trail.style !== "off", background: effects.enabled, cart: effects.cart_burst }}/>
+        <LiveSummary heading={summaryHeading} items={summaryItems} active={inspectorTab} onSelect={(tab) => setInspectorTab((open) => open === tab ? null : tab)} panel={<>
         {inspectorTab === "cursor" ? <>
         <p className="mb-1 text-xs font-semibold text-muted-foreground">{tab.label} cursor</p>
         <p className="mb-5 text-xs text-muted-foreground">{mode === "match" ? `${tab.target} use the Default cursor${defaultMode === "system" ? " (the standard computer cursor)" : ""}. Change anything below to customize it.` : mode === "system" ? `${tab.target} use the standard computer cursor. Change anything below to customize it.` : tab.target}</p>
@@ -435,6 +433,7 @@ function CursorStudio() {
         </> : null}
         <p className="mb-2 text-xs text-muted-foreground">Effects are skipped for shoppers who turn on reduced motion.</p>
         </> : null}
+        </>}/>
         <div className="mt-6 border-t border-border pt-4"><Button variant="panel" className="mb-2 w-full" disabled={publishing || resetting || status === "standard"} onClick={() => void resetToComputerDefault()}>{resetting ? <LoaderCircle size={15} className="animate-spin"/> : <RotateCcw size={15}/>}Reset to computer default</Button><PublishButton publishing={publishing} onPublish={publishToStore} className="w-full"/><div className="mt-3 flex justify-center"><PublishStatus status={status}/></div></div>
       </aside>
     </div>
@@ -470,13 +469,11 @@ function PublishButton({ publishing, onPublish, className = "" }: { publishing: 
   return <Button variant="primary" className={className} disabled={publishing} onClick={onPublish}>{publishing ? <LoaderCircle size={15} className="animate-spin"/> : <CloudUpload size={15}/>}{publishing ? "Publishing…" : "Publish to store"}</Button>;
 }
 /** What the store shows right now, in plain words. Each item opens the tab that changes it. */
-function LiveSummary({ heading, items, onSelect }: { heading: string; items: SummaryItem[]; onSelect: (tab: InspectorTab) => void }) {
-  return <section className="mb-5 rounded-lg border border-border" aria-label={heading}><p className="border-b border-border px-3 py-2 text-sm font-semibold">{heading}</p><dl className="divide-y divide-border">{items.map((item) => <div key={item.label} className="flex items-center gap-2 px-3 py-2 text-sm"><dt className="text-muted-foreground">{item.label}</dt><dd className="ml-auto font-medium capitalize">{item.value}</dd><button type="button" onClick={() => onSelect(item.tab)} className="text-xs font-medium text-sun hover:underline">Change</button></div>)}</dl></section>;
+function LiveSummary({ heading, items, active, onSelect, panel }: { heading: string; items: SummaryItem[]; active: InspectorTab | null; onSelect: (tab: InspectorTab) => void; panel: React.ReactNode }) {
+  // The summary doubles as the settings menu: click a row to open its settings right under it.
+  return <section className="mb-5 overflow-hidden rounded-lg border border-border" aria-label={heading}><p className="border-b border-border px-3 py-2 text-sm font-semibold">{heading}</p><div className="divide-y divide-border">{items.map((item) => { const open = active === item.tab; return <div key={item.label}><button type="button" aria-expanded={open} onClick={() => onSelect(item.tab)} className={`flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm transition ${open ? "bg-panel-raised" : "hover:bg-panel-raised"}`}><span className={open ? "font-semibold text-foreground" : "text-muted-foreground"}>{item.label}</span><span className="ml-auto font-medium capitalize">{item.value}</span><ChevronDown size={14} className={`shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}/></button>{open ? <div className="border-t border-border px-3 pt-4">{panel}</div> : null}</div>; })}</div></section>;
 }
 
-function InspectorTabs({ active, onChange, badges }: { active: InspectorTab; onChange: (tab: InspectorTab) => void; badges: Partial<Record<InspectorTab, boolean>> }) {
-  return <div className="mb-5 grid grid-cols-4 gap-1 rounded-md bg-panel-raised p-1" role="tablist" aria-label="Settings">{INSPECTOR_TABS.map((item) => <button key={item.id} type="button" role="tab" aria-selected={active === item.id} onClick={() => onChange(item.id)} className={`relative h-8 whitespace-nowrap rounded-md px-1 text-[11px] font-semibold transition ${active === item.id ? "bg-panel font-semibold text-foreground shadow-sm ring-1 ring-border" : "text-muted-foreground hover:text-foreground"}`}>{item.label}{badges[item.id] ? <span aria-label="on" className="absolute right-1 top-1 size-1.5 rounded-full bg-sun"/> : null}</button>)}</div>;
-}
 
 function PublishStatus({ status }: { status: PublishState }) {
   const [label, tone] = {
