@@ -39,30 +39,27 @@ export function SetupGuide({ apiKey, embedded, published, publishing, onPublish 
   const steps = [
     { title: "Choose a cursor", body: "Click any shape below, or upload your own image.", done: true },
     { title: "Publish it", body: "This saves your cursor to your store.", done: published },
-    { title: "Switch it on in your theme", body: "We open your theme editor. Turn on CursorForge, then click Save.", done: embedOpened },
+    { title: "Turn it on in your theme", body: "Opens your theme editor. Turn on CursorForge, then click Save.", done: embedOpened },
   ];
   const doneCount = steps.filter((step) => step.done).length;
   const currentIndex = steps.findIndex((step) => !step.done);
-  const allDone = currentIndex === -1;
+  const current = currentIndex === -1 ? null : steps[currentIndex]!;
+  const embedLink = embedded && apiKey ? themeEditorEmbedLink(apiKey, shop) : null;
 
-  return <section aria-label="Setup guide" className="border-b border-border bg-panel px-4 py-3">
-    <div className="mx-auto flex max-w-5xl items-start gap-3">
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 className="text-base font-semibold">{allDone ? "Your cursor is set up" : "Get your cursor on your store in 3 steps"}</h2>
-          <span className="text-sm text-muted-foreground">{doneCount} of 3 done</span>
-        </div>
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-panel-raised" aria-hidden="true"><div className="h-full rounded-full bg-mint transition-all" style={{ width: `${(doneCount / 3) * 100}%` }}/></div>
-        <ol className="mt-3 grid gap-2 md:grid-cols-3">{steps.map((step, index) => { const current = index === currentIndex; return <li key={step.title} className={`flex gap-3 rounded-lg border p-3 ${current ? "border-sun bg-panel ring-1 ring-sun" : "border-border bg-panel"}`}>
-          <span className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold ${step.done ? "bg-mint text-ink" : current ? "bg-sun text-ink" : "bg-panel-raised text-muted-foreground"}`}>{step.done ? <Check size={13}/> : index + 1}</span>
-          <div className="min-w-0">
-            <p className={`text-sm font-semibold ${step.done && !current ? "text-muted-foreground" : ""}`}>{step.title}</p>
-            <p className="mt-0.5 text-sm text-muted-foreground">{step.body}</p>
-            {index === 1 && !step.done && embedded ? <button type="button" onClick={onPublish} disabled={publishing} className="mt-2 inline-flex h-8 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90 disabled:opacity-50">{publishing ? "Publishing…" : "Publish now"}</button> : null}
-            {index === 2 ? embedded && apiKey ? <a href={themeEditorEmbedLink(apiKey, shop)} target="_top" onClick={openedEmbed} className={`mt-2 inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium shadow-sm ${current ? "bg-primary text-primary-foreground hover:bg-primary/90" : "bg-panel text-foreground ring-1 ring-border hover:bg-panel-raised"}`}>{step.done ? "Open theme editor again" : "Open theme editor"}<ExternalLink size={13}/></a> : <p className="mt-1 text-xs text-muted-foreground">In Shopify: Online Store, Themes, Customize, then App embeds.</p> : null}
-          </div>
-        </li>; })}</ol>
-      </div>
+  // One compact row: the three steps as a stepper, then a hint and the button for the next step.
+  return <section aria-label="Setup guide" className="border-b border-border bg-panel px-4 py-2">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <span className="text-sm font-semibold">{current ? `Setup ${doneCount} of 3` : "Setup done"}</span>
+      <ol className="flex flex-wrap items-center gap-1.5">{steps.map((step, index) => { const isCurrent = index === currentIndex; return <li key={step.title} className="flex items-center gap-1.5">
+        {index > 0 ? <span aria-hidden="true" className={`h-px w-4 ${steps[index - 1]!.done ? "bg-mint" : "bg-border"}`}/> : null}
+        <span title={step.body} className={`inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium ${isCurrent ? "bg-sun/10 text-sun ring-1 ring-sun" : step.done ? "text-muted-foreground" : "text-muted-foreground"}`}>
+          <span className={`grid size-4 place-items-center rounded-full text-[10px] font-bold ${step.done ? "bg-mint text-ink" : isCurrent ? "bg-sun text-ink" : "bg-panel-raised text-muted-foreground ring-1 ring-border"}`}>{step.done ? <Check size={10}/> : index + 1}</span>{step.title}
+        </span>
+      </li>; })}</ol>
+      {current ? <span className="hidden min-w-0 flex-1 truncate text-xs text-muted-foreground lg:inline">{current.body}</span> : <span className="flex-1"/>}
+      {currentIndex === 1 && embedded ? <button type="button" onClick={onPublish} disabled={publishing} className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90 disabled:opacity-50">{publishing ? "Publishing…" : "Publish now"}</button> : null}
+      {currentIndex === 2 ? embedLink ? <a href={embedLink} target="_top" onClick={openedEmbed} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90">Open theme editor<ExternalLink size={13}/></a> : <span className="text-xs text-muted-foreground">Online Store, Themes, Customize, App embeds</span> : null}
+      {currentIndex === -1 && embedLink ? <a href={embedLink} target="_top" className="text-xs font-medium text-sun hover:underline">Open theme editor</a> : null}
       <button type="button" aria-label="Hide setup steps" title="Hide setup steps" onClick={dismiss} className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-panel-raised hover:text-foreground"><X size={14}/></button>
     </div>
   </section>;
