@@ -108,7 +108,7 @@ function CursorStudio() {
   const [liveStandard, setLiveStandard] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("cursor");
-  const [stageTone, setStageTone] = useState<"Dark" | "Light">("Dark");
+  const [stageTone, setStageTone] = useState<"Dark" | "Light">("Light");
   const previewRef = useRef<HTMLDivElement>(null);
   const trailCanvasRef = useRef<HTMLCanvasElement>(null);
   const effectsCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -397,7 +397,7 @@ function CursorStudio() {
             <img src={previewDesign.image ?? svgDataUri(previewSvg ?? "")} alt={`${shownTab.label} cursor preview`} className="object-contain" style={{ width: previewDesign.size, height: previewDesign.size }} />
             <span className="absolute left-0 top-0 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sun ring-2 ring-workshop" />
           </div> : null}
-          <div className="absolute right-3 top-2 z-30 flex items-center gap-2"><span className="hidden text-xs text-muted-foreground sm:inline">Background</span><Segmented<"Dark" | "Light"> values={["Dark", "Light"]} active={stageTone} setActive={setStageTone}/></div>
+          <div className="absolute right-3 top-2 z-30 flex items-center gap-2"><span className="hidden text-xs text-muted-foreground sm:inline">Background</span><Segmented<"Dark" | "Light"> values={["Light", "Dark"]} active={stageTone} setActive={setStageTone}/></div>
           <div className="absolute left-4 right-4 top-3 truncate text-xs font-semibold text-muted-foreground sm:right-52">Live preview · hover each area · showing {shownTab.label} ({shownMode === "custom" ? "custom" : shownMode === "system" ? "standard" : `same as Default${defaultMode === "system" ? ", standard" : ""}`})</div><div className="absolute right-4 top-3 hidden text-xs text-mint sm:block">● TRACKING</div><div className="absolute bottom-3 left-4 hidden text-xs text-muted-foreground sm:block">DROP PNG / GIF / SVG · GRID 22</div>
         </div>}
         <div className="border-t border-border bg-panel px-4 py-3"><div className="flex items-center gap-2 overflow-x-auto"><span className="shrink-0 text-xs font-semibold text-muted-foreground">Colors</span>{CURSOR_COLORS.map((swatch) => { const active = mode !== "system" && current.color.toLowerCase() === swatch.hex; return <Button key={swatch.hex} variant="panel" aria-pressed={active} onClick={() => selectColor(swatch.hex)} className={`shrink-0 ${active ? "ring-1 ring-sun" : ""}`}><span className="size-4 rounded-sm ring-1 ring-border" style={{ background: swatch.hex }}/>{swatch.name}</Button>; })}<label className="flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-md bg-panel-raised px-3 text-sm font-semibold text-muted-foreground hover:text-foreground"><input aria-label="Custom cursor color" type="color" value={current.color} onChange={(event) => selectColor(event.target.value)} className="size-4 cursor-pointer border-0 bg-transparent p-0"/>Custom</label></div></div>
