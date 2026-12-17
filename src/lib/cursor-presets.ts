@@ -2,8 +2,8 @@
 // buildCursorSvg, so what merchants see in the editor is exactly what ships to the store.
 // All shapes are drawn on a 64×64 grid; `hotspot` is the click point on that grid.
 
-// Display order in the editor library. Holiday is listed first for the season.
-export const SHAPE_CATEGORIES = ["Holiday", "Pointers", "Shapes", "Fun"] as const;
+// Display order in the editor library. Holiday and New Year are listed first for the season.
+export const SHAPE_CATEGORIES = ["Holiday", "New Year", "Pointers", "Shapes", "Fun"] as const;
 export type ShapeCategory = (typeof SHAPE_CATEGORIES)[number];
 
 export interface CursorShape {
@@ -123,6 +123,91 @@ export const CURSOR_SHAPES: CursorShape[] = [
       solid(`${circle(32, 44, 16)}${circle(32, 20, 12)}`)(fill, edge, w) +
       `<circle cx='27' cy='17' r='2' fill='${edge}'/><circle cx='37' cy='17' r='2' fill='${edge}'/><path d='M32 21 L40 23 L32 25Z' fill='#f4511e'/>` +
       `<circle cx='32' cy='38' r='2.5' fill='${edge}'/><circle cx='32' cy='47' r='2.5' fill='${edge}'/>`,
+  },
+  // New Year
+  {
+    id: "firework",
+    name: "Firework",
+    category: "New Year",
+    hotspot: [32, 32],
+    render: stroked(
+      (c, sw) =>
+        [0, 45, 90, 135, 180, 225, 270, 315]
+          .map((angle) => `<path d='M32 22 V8' transform='rotate(${angle} 32 32)' fill='none' stroke='${c}' stroke-width='${sw}' stroke-linecap='round'/>`)
+          .join("") + `<circle cx='32' cy='32' r='${sw * 1.1}' fill='${c}'/>`,
+      4,
+    ),
+  },
+  {
+    id: "champagne",
+    name: "Cheers",
+    category: "New Year",
+    hotspot: [32, 4],
+    render: (fill, edge, w) =>
+      solid(`M23 4 H41 C42 20 39 31 34 34 V50 C38 51 44 53 44 56 C44 59 38 60 32 60 C26 60 20 59 20 56 C20 53 26 51 30 50 V34 C25 31 22 20 23 4Z`)(fill, edge, w) +
+      `<circle cx='29' cy='14' r='2' fill='${edge}'/><circle cx='35' cy='20' r='1.6' fill='${edge}'/><circle cx='30' cy='25' r='1.3' fill='${edge}'/>`,
+  },
+  {
+    id: "party-hat",
+    name: "Party hat",
+    category: "New Year",
+    hotspot: [32, 4],
+    render: (fill, edge, w) =>
+      solid(`M32 10 L52 52 H12Z${circle(32, 9, 6)}M8 50 H56 A4 4 0 0 1 56 58 H8 A4 4 0 0 1 8 50Z`)(fill, edge, w) +
+      `<path d='M26 22 L38 28 M21 33 L43 42 M17 43 L29 49' stroke='${edge}' stroke-width='3' stroke-linecap='round'/>`,
+  },
+  {
+    id: "party-popper",
+    name: "Popper",
+    category: "New Year",
+    hotspot: [8, 56],
+    render: (fill, edge, w) =>
+      solid(`M8 56 L20 22 L42 44Z${circle(44, 14, 4)}${circle(56, 28, 3)}${circle(34, 8, 2.5)}M50 4 L56 6 L54 12 L48 10Z M56 40 L61 44 L57 49 L52 45Z`)(fill, edge, w) +
+      `<path d='M16 34 L29 47 M12 45 L20 53' stroke='${edge}' stroke-width='3' stroke-linecap='round'/>`,
+  },
+  {
+    id: "midnight-clock",
+    name: "Midnight",
+    category: "New Year",
+    hotspot: [32, 10],
+    render: (fill, edge, w) =>
+      solid(`${circle(32, 36, 23)}${circle(15, 13, 6)}${circle(49, 13, 6)}`)(fill, edge, w) +
+      `<path d='M32 36 V21 M32 36 L28 25 M32 16 V18 M52 36 H50 M32 56 V54 M12 36 H14' fill='none' stroke='${edge}' stroke-width='3' stroke-linecap='round'/>`,
+  },
+  {
+    id: "balloon",
+    name: "Balloon",
+    category: "New Year",
+    hotspot: [32, 4],
+    render: (fill, edge, w) =>
+      stroked((c, sw) => `<path d='M32 48 C27 53 37 57 32 62' fill='none' stroke='${c}' stroke-width='${sw}' stroke-linecap='round'/>`, 2)(fill, edge, w) +
+      solid(`${ellipse(32, 24, 18, 21)}M28 44 H36 L32 49Z`)(fill, edge, w) +
+      `<path d='M22 18 C23 13 26 10 30 9' fill='none' stroke='${edge}' stroke-width='2.5' stroke-linecap='round'/>`,
+  },
+  {
+    id: "shooting-star",
+    name: "Shooting star",
+    category: "New Year",
+    hotspot: [20, 6],
+    render: solid(`${starPath(5, 16, 7, 20, 22)}M31 19 L60 58 L23 31Z`),
+  },
+  {
+    id: "hourglass",
+    name: "Hourglass",
+    category: "New Year",
+    hotspot: [32, 4],
+    render: (fill, edge, w) =>
+      solid("M12 4 H52 V11 H47 C47 22 39 28 36 32 C39 36 47 42 47 53 H52 V60 H12 V53 H17 C17 42 25 36 28 32 C25 28 17 22 17 11 H12Z")(fill, edge, w) +
+      `<path d='M24 18 H40 L32 27Z M32 40 L42 52 H22Z' fill='${edge}'/>`,
+  },
+  {
+    id: "sparkler",
+    name: "Sparkler",
+    category: "New Year",
+    hotspot: [42, 22],
+    render: (fill, edge, w) =>
+      stroked((c, sw) => `<path d='M10 58 L36 28' fill='none' stroke='${c}' stroke-width='${sw}' stroke-linecap='round'/>`, 3)(fill, edge, w) +
+      solid(starPath(8, 18, 7, 42, 22))(fill, edge, w),
   },
   // Pointers
   { id: "arrow", name: "Arrow", category: "Pointers", hotspot: [8, 4], render: filled("M8 4 52 36 30 39 20 58Z") },
@@ -316,6 +401,7 @@ export const HOLIDAY_LOOKS: HolidayLook[] = [
   { id: "snow-day", name: "Snow day", shapeId: "snowflake", color: "#2fb4f5", trail: { style: "snow", color: "#ffffff" } },
   { id: "santa", name: "Santa hat", shapeId: "santa-hat", color: "#d62839", trail: { style: "sparkles", color: "#d4a017" } },
   { id: "gingerbread", name: "Gingerbread", shapeId: "gingerbread", color: "#b5651d", trail: { style: "dots", color: "#d4a017" } },
+  { id: "new-year", name: "New Year", shapeId: "firework", color: "#d4a017", trail: { style: "sparkles", color: "#d4a017" } },
 ];
 
 export const DEFAULT_SHAPE_ID = "arrow";

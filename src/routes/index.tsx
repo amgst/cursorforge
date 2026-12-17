@@ -110,7 +110,7 @@ function CursorStudio() {
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("cursor");
   const [stageTone, setStageTone] = useState<"Dark" | "Light">("Light");
   const [libraryOpen, setLibraryOpen] = useState(true);
-  const [openCategories, setOpenCategories] = useState<string[]>([SHAPE_CATEGORIES[0]]);
+  const [openCategories, setOpenCategories] = useState<string[]>(["Holiday", "New Year"]);
   const previewRef = useRef<HTMLDivElement>(null);
   const trailCanvasRef = useRef<HTMLCanvasElement>(null);
   const effectsCanvasRef = useRef<HTMLCanvasElement>(null);
