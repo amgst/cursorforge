@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CloudUpload, Gift, LoaderCircle, PartyPopper, Pencil, RotateCcw, ShieldCheck, Upload, X } from "lucide-react";
+import { ChevronDown, CloudUpload, Gift, LoaderCircle, PartyPopper, Pencil, RotateCcw, ShieldCheck, Upload, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/button";
 import { DrawPad } from "@/components/draw-pad";
@@ -109,6 +109,8 @@ function CursorStudio() {
   const [resetting, setResetting] = useState(false);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("cursor");
   const [stageTone, setStageTone] = useState<"Dark" | "Light">("Light");
+  const [libraryOpen, setLibraryOpen] = useState(true);
+  const [openCategories, setOpenCategories] = useState<string[]>([SHAPE_CATEGORIES[0]]);
   const previewRef = useRef<HTMLDivElement>(null);
   const trailCanvasRef = useRef<HTMLCanvasElement>(null);
   const effectsCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -201,6 +203,8 @@ function CursorStudio() {
   }, [defaultMode, designs.default]);
   const effectOptions = useMemo<EffectOptions>(() => ({ style: effects.enabled ? effects.style : null, color: effects.color, density: effects.density, speed: effects.speed, size: effects.size, burstStyle: effects.cart_burst_style, burstColor: effects.cart_burst_color, burstImage }), [effects.enabled, effects.style, effects.color, effects.density, effects.speed, effects.size, effects.cart_burst_style, effects.cart_burst_color, burstImage]);
   // Preview the burst as it comes out of an add-to-cart button: low in the middle of the preview.
+  // Burst from where the sample Add to cart button was clicked, as it does on the store.
+  const burstAt = (point: { x: number; y: number }) => { const canvas = effectsCanvasRef.current; if (!canvas) return; const box = canvas.getBoundingClientRect(); effectsRef.current?.burst({ x: point.x - box.left, y: point.y - box.top }); };
   const previewBurst = () => { const canvas = effectsCanvasRef.current; if (!canvas) return; const box = canvas.getBoundingClientRect(); effectsRef.current?.burst({ x: box.width / 2, y: box.height * 0.78 }); };
   const effectOptionsRef = useRef(effectOptions);
   effectOptionsRef.current = effectOptions;
@@ -373,10 +377,10 @@ function CursorStudio() {
             <button type="button" aria-label="Delete uploaded image" title="Delete from your store's Files" onClick={() => void deleteUpload(image)} className="absolute -right-1 -top-1 hidden size-4 place-items-center rounded-full bg-ink text-paper ring-1 ring-border group-hover:grid focus-visible:grid"><X size={10}/></button>
           </div>; })}</div>}
         </section> : null}
-        <p className="mb-2 mt-5 shrink-0 text-xs font-semibold text-muted-foreground">Library · {CURSOR_SHAPES.length} shapes</p>
-        <div className="scroll-slim -mr-2 max-h-80 min-h-0 overflow-y-auto pr-1 lg:max-h-none lg:flex-1">
-        {SHAPE_CATEGORIES.map((category) => <section key={category} className="mb-3" aria-label={`${category} shapes`}><p className="sticky top-0 z-10 mb-1 bg-panel py-1 text-xs font-semibold text-muted-foreground/70">{category}</p><div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 lg:grid-cols-3">{CURSOR_SHAPES.filter((shape) => shape.category === category).map((shape) => { const active = mode !== "system" && !current.image && !drawing && current.shapeId === shape.id; return <button key={shape.id} type="button" title={shape.name} aria-label={`${shape.name} cursor`} aria-pressed={active} onClick={() => selectShape(shape.id)} className={`flex flex-col items-center gap-1 rounded-md p-1.5 text-[9px] transition ${active ? "bg-panel-raised text-foreground ring-1 ring-sun" : "text-muted-foreground hover:bg-panel-raised hover:text-foreground"}`}><img src={svgDataUri(buildCursorSvg(shape.id, { color: current.color, outline: 2, shadow: false, size: 28 }))} alt="" className="size-7"/>{shape.name}</button>; })}</div></section>)}
-        </div>
+        <button type="button" aria-expanded={libraryOpen} onClick={() => setLibraryOpen((open) => !open)} className="mb-2 mt-5 flex w-full shrink-0 items-center justify-between rounded-md text-xs font-semibold text-muted-foreground hover:text-foreground"><span>Library · {CURSOR_SHAPES.length} shapes</span><ChevronDown size={14} className={`transition-transform ${libraryOpen ? "" : "-rotate-90"}`}/></button>
+        {libraryOpen ? <div className="scroll-slim -mr-2 max-h-80 min-h-0 overflow-y-auto pr-1 lg:max-h-none lg:flex-1">
+        {SHAPE_CATEGORIES.map((category) => { const categoryOpen = openCategories.includes(category); const count = CURSOR_SHAPES.filter((shape) => shape.category === category).length; return <section key={category} className="mb-1" aria-label={`${category} shapes`}><button type="button" aria-expanded={categoryOpen} onClick={() => setOpenCategories((list) => list.includes(category) ? list.filter((item) => item !== category) : [...list, category])} className="sticky top-0 z-10 mb-1 flex w-full items-center gap-1 bg-panel py-1 text-left text-xs font-semibold text-muted-foreground/80 hover:text-foreground"><ChevronDown size={12} className={`transition-transform ${categoryOpen ? "" : "-rotate-90"}`}/>{category}<span className="ml-auto font-normal text-muted-foreground/60">{count}</span></button>{categoryOpen ? <div className="mb-2 grid grid-cols-4 gap-1.5 sm:grid-cols-6 lg:grid-cols-3">{CURSOR_SHAPES.filter((shape) => shape.category === category).map((shape) => { const active = mode !== "system" && !current.image && !drawing && current.shapeId === shape.id; return <button key={shape.id} type="button" title={shape.name} aria-label={`${shape.name} cursor`} aria-pressed={active} onClick={() => selectShape(shape.id)} className={`flex flex-col items-center gap-1 rounded-md p-1.5 text-[9px] transition ${active ? "bg-panel-raised text-foreground ring-1 ring-sun" : "text-muted-foreground hover:bg-panel-raised hover:text-foreground"}`}><img src={svgDataUri(buildCursorSvg(shape.id, { color: current.color, outline: 2, shadow: false, size: 28 }))} alt="" className="size-7"/>{shape.name}</button>; })}</div> : null}</section>; })}
+        </div> : null}
       </aside>
 
       <main className="order-1 flex min-h-[520px] min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-panel shadow-sm lg:sticky lg:top-0 lg:order-none lg:h-[calc(100vh-3.5rem)] lg:self-start">
@@ -389,7 +393,7 @@ function CursorStudio() {
         {drawing ? <div className="cursor-grid flex flex-1 bg-workshop"><DrawPad color={current.color} onColorChange={(color) => updateDesign({ color })} onCancel={() => setDrawing(false)} onDone={(file) => handleUpload(file, { hotspotX: 0, hotspotY: 0 })}/></div> : <div ref={previewRef} className={`${stageTone === "Dark" ? "preview-stage" : "preview-stage-light"} cursor-grid cursor-preview relative flex-1 overflow-hidden bg-workshop`} style={{ cursor: previewDesign ? "none" : shownTab.systemCursor }} onPointerMove={(event) => { const box = event.currentTarget.getBoundingClientRect(); setCursorPosition({ x: ((event.clientX - box.left) / box.width) * 100, y: ((event.clientY - box.top) / box.height) * 100 }); setHoveredZone(((event.target as HTMLElement).closest<HTMLElement>("[data-cursor-zone]")?.dataset["cursorZone"] as StateTab | undefined) ?? "default"); }} onPointerLeave={() => setHoveredZone(null)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); handleUpload(event.dataTransfer.files[0]); }}>
           {/* A mini storefront: hover each area to see the cursor shoppers get there; click one to edit that state. */}
           <div className="absolute inset-0 grid place-items-center overflow-y-auto px-4 py-10"><div className="grid w-full max-w-xl grid-cols-2 gap-3">
-            {STATE_TABS.map((item) => <PreviewZone key={item.id} tab={item} active={activeState === item.id} standard={designFor(item.id) === null} onSelect={() => { setActiveState(item.id); setDrawing(false); }}/>)}
+            {STATE_TABS.map((item) => <PreviewZone key={item.id} tab={item} active={activeState === item.id} standard={designFor(item.id) === null} onSelect={() => { setActiveState(item.id); setDrawing(false); }} onAddToCart={effects.cart_burst ? burstAt : undefined}/>)}
           </div></div>
           <canvas ref={effectsCanvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-[5] size-full" />
           <canvas ref={trailCanvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 size-full" />
@@ -454,16 +458,19 @@ function ModePicker<T extends CursorStateMode>({ options, mode, onChange }: { op
 // Sample storefront content for each preview area, matching what each state targets on the store.
 const ZONE_MOCKS: Record<StateTab, React.ReactNode> = {
   default: <><span className="h-2 w-4/5 rounded-full bg-muted-foreground/45"/><span className="h-2 w-3/5 rounded-full bg-muted-foreground/45"/><span className="h-2 w-2/3 rounded-full bg-muted-foreground/45"/></>,
-  pointer: <><span className="inline-flex h-8 w-fit items-center rounded-md bg-sun px-3 text-xs font-semibold text-ink">Add to cart</span><span className="text-xs text-sky underline">View details</span></>,
+  pointer: null,
   text: <span className="flex h-8 items-center rounded-md border border-border bg-workshop px-2.5 text-xs text-muted-foreground">Search products…<span className="ml-0.5 h-3.5 w-px animate-pulse bg-foreground"/></span>,
   loading: <><span className="h-1.5 overflow-hidden rounded-full bg-panel-raised"><span className="block h-full w-1/2 animate-pulse rounded-full bg-primary"/></span><span className="text-xs text-muted-foreground">Next page loading…</span></>,
 };
-function PreviewZone({ tab, active, standard, onSelect }: { tab: (typeof STATE_TABS)[number]; active: boolean; standard: boolean; onSelect: () => void }) {
-  return <button type="button" data-cursor-zone={tab.id} aria-pressed={active} aria-label={`Edit the ${tab.label} cursor`} onClick={onSelect} className={`flex min-h-32 flex-col gap-3 rounded-lg border bg-panel/80 p-3 text-left transition sm:min-h-36 ${active ? "border-sun ring-1 ring-sun" : "border-border hover:border-muted-foreground/50"}`}>
+function PreviewZone({ tab, active, standard, onSelect, onAddToCart }: { tab: (typeof STATE_TABS)[number]; active: boolean; standard: boolean; onSelect: () => void; onAddToCart?: ((point: { x: number; y: number }) => void) | undefined }) {
+  const [added, setAdded] = useState(false);
+  const addToCart = (event: React.MouseEvent) => { event.stopPropagation(); onSelect(); onAddToCart?.({ x: event.clientX, y: event.clientY }); setAdded(true); window.setTimeout(() => setAdded(false), 1400); };
+  // A div, not a button, so the sample Add to cart button inside can be a real, clickable button.
+  return <div role="button" tabIndex={0} data-cursor-zone={tab.id} aria-pressed={active} aria-label={`Edit the ${tab.label} cursor`} onClick={onSelect} onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); onSelect(); } }} className={`flex min-h-32 flex-col gap-3 rounded-lg border bg-panel/80 p-3 text-left transition sm:min-h-36 ${active ? "border-sun ring-1 ring-sun" : "border-border hover:border-muted-foreground/50"}`}>
     <span className="flex items-baseline justify-between gap-2 text-xs font-semibold"><span className={active ? "font-semibold text-sun" : "text-muted-foreground"}>{tab.label}</span><span className="text-muted-foreground/70">{standard ? "standard" : "custom"}</span></span>
-    <span aria-hidden="true" className="flex flex-1 flex-col justify-center gap-2">{ZONE_MOCKS[tab.id]}</span>
+    {tab.id === "pointer" ? <span className="flex flex-1 flex-col justify-center gap-2"><button type="button" onClick={addToCart} className="inline-flex h-8 w-fit items-center rounded-md bg-sun px-3 text-xs font-semibold text-ink transition active:scale-95">{added ? "Added ✓" : "Add to cart"}</button><span aria-hidden="true" className="text-xs text-sky underline">View details</span></span> : <span aria-hidden="true" className="flex flex-1 flex-col justify-center gap-2">{ZONE_MOCKS[tab.id]}</span>}
     <span className="text-xs text-muted-foreground">{tab.target}</span>
-  </button>;
+  </div>;
 }
 function PublishButton({ publishing, onPublish, className = "" }: { publishing: boolean; onPublish: () => void; className?: string }) {
   return <Button variant="primary" className={className} disabled={publishing} onClick={onPublish}>{publishing ? <LoaderCircle size={15} className="animate-spin"/> : <CloudUpload size={15}/>}{publishing ? "Publishing…" : "Publish to store"}</Button>;
