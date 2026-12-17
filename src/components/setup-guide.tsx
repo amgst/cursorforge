@@ -17,37 +17,53 @@ function themeEditorEmbedLink(apiKey: string, shop: string | undefined) {
   return shop ? `https://${shop}${path}` : `shopify:/${path}`;
 }
 
-export function SetupGuide({ apiKey, embedded, published }: { apiKey: string | undefined; embedded: boolean; published: boolean }) {
+const EMBED_OPENED_KEY = "cursorforge-embed-opened";
+
+export function SetupGuide({ apiKey, embedded, published, publishing, onPublish }: { apiKey: string | undefined; embedded: boolean; published: boolean; publishing: boolean; onPublish: () => void }) {
   const [dismissed, setDismissed] = useState(false);
+  const [embedOpened, setEmbedOpened] = useState(false);
   const [shop, setShop] = useState<string | undefined>();
   useEffect(() => {
     setShop(currentShopDomain());
-    try { setDismissed(window.localStorage.getItem(DISMISS_KEY) === "1"); } catch { /* storage unavailable: keep showing the guide */ }
+    try {
+      setDismissed(window.localStorage.getItem(DISMISS_KEY) === "1");
+      setEmbedOpened(window.localStorage.getItem(EMBED_OPENED_KEY) === "1");
+    } catch { /* storage unavailable: keep showing the guide */ }
   }, []);
-  const dismiss = () => {
-    setDismissed(true);
-    try { window.localStorage.setItem(DISMISS_KEY, "1"); } catch { /* ignore */ }
-  };
-  if (dismissed) return <button type="button" onClick={() => { setDismissed(false); try { window.localStorage.removeItem(DISMISS_KEY); } catch { /* ignore */ } }} className="w-full border-b border-border bg-panel px-4 py-1.5 text-left text-xs font-semibold text-muted-foreground hover:text-foreground">Show setup guide</button>;
+  const remember = (key: string, value: boolean) => { try { if (value) window.localStorage.setItem(key, "1"); else window.localStorage.removeItem(key); } catch { /* ignore */ } };
+  const dismiss = () => { setDismissed(true); remember(DISMISS_KEY, true); };
+  const openedEmbed = () => { setEmbedOpened(true); remember(EMBED_OPENED_KEY, true); };
+
+  if (dismissed) return <div className="border-b border-border bg-panel px-4 py-1.5"><button type="button" onClick={() => { setDismissed(false); remember(DISMISS_KEY, false); }} className="text-xs font-medium text-sun hover:underline">Show the 3 setup steps</button></div>;
 
   const steps = [
-    { title: "Design your cursor", body: "Pick a shape and color, upload an image, or draw one. Use the Pointer, Text and Loading tabs for links, text fields and page loads.", done: true },
-    { title: "Publish to store", body: "Click Publish to store to save your design to your shop.", done: published },
-    { title: "Turn on the app embed", body: "In your theme editor, open App embeds, switch on CursorForge cursor, then click Save. You only need to do this once.", done: false },
+    { title: "Choose a cursor", body: "Click any shape below, or upload your own image.", done: true },
+    { title: "Publish it", body: "This saves your cursor to your store.", done: published },
+    { title: "Switch it on in your theme", body: "We open your theme editor. Turn on CursorForge, then click Save.", done: embedOpened },
   ];
+  const doneCount = steps.filter((step) => step.done).length;
+  const currentIndex = steps.findIndex((step) => !step.done);
+  const allDone = currentIndex === -1;
 
   return <section aria-label="Setup guide" className="border-b border-border bg-panel px-4 py-3">
-    <div className="flex items-start gap-3">
+    <div className="mx-auto flex max-w-5xl items-start gap-3">
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-semibold text-muted-foreground">Setup · show your cursor on your store</p>
-        <ol className="mt-2 grid gap-2 md:grid-cols-3">{steps.map((step, index) => <li key={step.title} className="flex gap-2 rounded-md bg-panel-raised p-2.5">
-          <span className={`grid size-5 shrink-0 place-items-center rounded-full text-xs font-bold ${step.done ? "bg-mint text-ink" : "bg-workshop text-muted-foreground ring-1 ring-border"}`}>{step.done ? <Check size={11}/> : index + 1}</span>
-          <div className="min-w-0"><p className="text-sm font-semibold">{step.title}</p><p className="mt-0.5 text-xs text-muted-foreground">{step.body}</p>
-            {index === 2 ? embedded && apiKey ? <a href={themeEditorEmbedLink(apiKey, shop)} target="_top" className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-md bg-sun px-3 text-xs font-semibold text-ink hover:brightness-105">Turn on in theme<ExternalLink size={12}/></a> : <p className="mt-1 text-xs text-muted-foreground">Online Store → Themes → Customize → App embeds.</p> : null}
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h2 className="text-base font-semibold">{allDone ? "Your cursor is set up" : "Get your cursor on your store in 3 steps"}</h2>
+          <span className="text-sm text-muted-foreground">{doneCount} of 3 done</span>
+        </div>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-panel-raised" aria-hidden="true"><div className="h-full rounded-full bg-mint transition-all" style={{ width: `${(doneCount / 3) * 100}%` }}/></div>
+        <ol className="mt-3 grid gap-2 md:grid-cols-3">{steps.map((step, index) => { const current = index === currentIndex; return <li key={step.title} className={`flex gap-3 rounded-lg border p-3 ${current ? "border-sun bg-panel ring-1 ring-sun" : "border-border bg-panel"}`}>
+          <span className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold ${step.done ? "bg-mint text-ink" : current ? "bg-sun text-ink" : "bg-panel-raised text-muted-foreground"}`}>{step.done ? <Check size={13}/> : index + 1}</span>
+          <div className="min-w-0">
+            <p className={`text-sm font-semibold ${step.done && !current ? "text-muted-foreground" : ""}`}>{step.title}</p>
+            <p className="mt-0.5 text-sm text-muted-foreground">{step.body}</p>
+            {index === 1 && !step.done && embedded ? <button type="button" onClick={onPublish} disabled={publishing} className="mt-2 inline-flex h-8 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90 disabled:opacity-50">{publishing ? "Publishing…" : "Publish now"}</button> : null}
+            {index === 2 ? embedded && apiKey ? <a href={themeEditorEmbedLink(apiKey, shop)} target="_top" onClick={openedEmbed} className={`mt-2 inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium shadow-sm ${current ? "bg-primary text-primary-foreground hover:bg-primary/90" : "bg-panel text-foreground ring-1 ring-border hover:bg-panel-raised"}`}>{step.done ? "Open theme editor again" : "Open theme editor"}<ExternalLink size={13}/></a> : <p className="mt-1 text-xs text-muted-foreground">In Shopify: Online Store, Themes, Customize, then App embeds.</p> : null}
           </div>
-        </li>)}</ol>
+        </li>; })}</ol>
       </div>
-      <button type="button" aria-label="Hide setup guide" onClick={dismiss} className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-panel-raised hover:text-foreground"><X size={14}/></button>
+      <button type="button" aria-label="Hide setup steps" title="Hide setup steps" onClick={dismiss} className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-panel-raised hover:text-foreground"><X size={14}/></button>
     </div>
   </section>;
 }

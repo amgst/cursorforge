@@ -47,7 +47,7 @@ interface Design { shapeId: string; color: string; size: number; hotspotX: numbe
 type Designs = Record<StateTab, Design>;
 interface Trail { style: TrailStyle | "off"; length: number; size: number; color: string | null }
 type InspectorTab = "cursor" | "trail" | "effects";
-interface SummaryItem { tab: InspectorTab; label: string }
+interface SummaryItem { tab: InspectorTab; label: string; value: string }
 const INSPECTOR_TABS: Array<{ id: InspectorTab; label: string }> = [{ id: "cursor", label: "Cursor" }, { id: "trail", label: "Trail" }, { id: "effects", label: "Effects" }];
 type PublishState = "preview" | "never" | "published" | "standard" | "changed";
 
@@ -108,6 +108,7 @@ function CursorStudio() {
   const [liveStandard, setLiveStandard] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("cursor");
+  const [stageTone, setStageTone] = useState<"Dark" | "Light">("Dark");
   const previewRef = useRef<HTMLDivElement>(null);
   const trailCanvasRef = useRef<HTMLCanvasElement>(null);
   const effectsCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -173,12 +174,12 @@ function CursorStudio() {
 
   const designKey = designKeyOf(designs, defaultMode, modes, trail, effects);
   const status: PublishState = !embedded ? "preview" : publishedKey === null ? "never" : publishedKey !== designKey ? "changed" : liveStandard ? "standard" : "published";
-  const summaryHeading = status === "published" ? "Live on your store" : status === "changed" ? "Live after you publish" : status === "standard" ? "Your store shows the standard cursor" : "Your setup";
+  const summaryHeading = status === "published" ? "What shoppers see now" : status === "changed" ? "What shoppers see after you publish" : status === "standard" ? "Shoppers see the standard cursor" : "What shoppers will see";
   const summaryItems: SummaryItem[] = [
-    { tab: "cursor", label: defaultMode === "system" ? "Standard cursor" : designs.default.image ? "Your image cursor" : `${getCursorShape(designs.default.shapeId).name} cursor` },
-    { tab: "trail", label: trail.style === "off" ? "No trail" : `${trail.style} trail` },
-    { tab: "effects", label: effects.enabled ? `Falling ${effects.style}` : "No falling effect" },
-    { tab: "effects", label: effects.cart_burst ? `${effects.cart_burst_style === "cursor" ? "Cursor" : effects.cart_burst_style} on add to cart` : "No cart celebration" },
+    { tab: "cursor", label: "Cursor", value: defaultMode === "system" ? "Standard" : designs.default.image ? "Your image" : getCursorShape(designs.default.shapeId).name },
+    { tab: "trail", label: "Trail", value: trail.style === "off" ? "Off" : trail.style },
+    { tab: "effects", label: "Falling effect", value: effects.enabled ? effects.style : "Off" },
+    { tab: "effects", label: "Add to cart", value: effects.cart_burst ? (effects.cart_burst_style === "cursor" ? "Your cursor" : effects.cart_burst_style) : "Off" },
   ];
   const transform = useMemo(() => ({ left: `${cursorPosition.x}%`, top: `${cursorPosition.y}%` }), [cursorPosition]);
   // Shadow is baked into the SVG so the preview matches the storefront exactly.
@@ -359,7 +360,7 @@ function CursorStudio() {
       <div className="flex shrink-0 items-center gap-2.5"><div className="relative grid size-8 place-items-center rounded-md bg-primary"><span className="cursor-mark" /></div><div className="leading-none"><div className="text-sm font-semibold">CursorForge</div><div className="mt-1 hidden text-xs font-semibold text-muted-foreground sm:block">Precision cursor studio</div></div></div>
       <div className="ml-auto flex items-center gap-3"><Link to="/privacy" title="Privacy policy" aria-label="Privacy policy" className="inline-flex h-9 items-center gap-2 rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-panel-raised hover:text-foreground"><ShieldCheck size={15}/><span className="hidden md:inline">Privacy</span></Link><span className="hidden sm:inline"><PublishStatus status={status}/></span><PublishButton publishing={publishing} onPublish={publishToStore}/></div>
     </header>
-    <SetupGuide apiKey={import.meta.env.VITE_SHOPIFY_API_KEY} embedded={embedded} published={publishedKey !== null}/>
+    <SetupGuide apiKey={import.meta.env.VITE_SHOPIFY_API_KEY} embedded={embedded} published={publishedKey !== null} publishing={publishing} onPublish={() => void publishToStore()}/>
 
     <div className="grid min-h-[calc(100vh-3.5rem)] grid-cols-1 gap-3 p-3 lg:grid-cols-[200px_minmax(0,1fr)_288px]">
       <aside className="order-2 flex flex-col overflow-hidden rounded-xl border border-border bg-panel p-3 shadow-sm lg:sticky lg:top-0 lg:order-none lg:h-[calc(100vh-3.5rem)] lg:self-start ">
@@ -385,7 +386,7 @@ function CursorStudio() {
           <div className="ml-auto flex gap-2 text-xs text-muted-foreground"><span>Hotspot {Math.round(current.hotspotX)},{Math.round(current.hotspotY)}</span><span>/</span><span>{current.size}px</span></div>
         </div>
         {drawing ? null : <div className="flex items-center gap-2 overflow-x-auto border-b border-border bg-panel px-3 py-2" aria-label="Holiday looks"><span className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-holly"><Gift size={12}/>Holiday looks</span>{HOLIDAY_LOOKS.map((look) => { const active = lookActive(look); return <button key={look.id} type="button" aria-pressed={active} title={`${look.name} cursor with a ${look.trail.style} trail`} onClick={() => applyLook(look)} className={`flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-panel-raised px-2.5 text-xs font-medium transition ${active ? "text-foreground ring-1 ring-sun" : "text-muted-foreground hover:text-foreground"}`}><img src={svgDataUri(buildCursorSvg(look.shapeId, { color: look.color, outline: 2, shadow: false, size: 20 }))} alt="" className="size-5"/>{look.name}</button>; })}</div>}
-        {drawing ? <div className="cursor-grid flex flex-1 bg-workshop"><DrawPad color={current.color} onColorChange={(color) => updateDesign({ color })} onCancel={() => setDrawing(false)} onDone={(file) => handleUpload(file, { hotspotX: 0, hotspotY: 0 })}/></div> : <div ref={previewRef} className="preview-stage cursor-grid cursor-preview relative flex-1 overflow-hidden bg-workshop" style={{ cursor: previewDesign ? "none" : shownTab.systemCursor }} onPointerMove={(event) => { const box = event.currentTarget.getBoundingClientRect(); setCursorPosition({ x: ((event.clientX - box.left) / box.width) * 100, y: ((event.clientY - box.top) / box.height) * 100 }); setHoveredZone(((event.target as HTMLElement).closest<HTMLElement>("[data-cursor-zone]")?.dataset["cursorZone"] as StateTab | undefined) ?? "default"); }} onPointerLeave={() => setHoveredZone(null)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); handleUpload(event.dataTransfer.files[0]); }}>
+        {drawing ? <div className="cursor-grid flex flex-1 bg-workshop"><DrawPad color={current.color} onColorChange={(color) => updateDesign({ color })} onCancel={() => setDrawing(false)} onDone={(file) => handleUpload(file, { hotspotX: 0, hotspotY: 0 })}/></div> : <div ref={previewRef} className={`${stageTone === "Dark" ? "preview-stage" : "preview-stage-light"} cursor-grid cursor-preview relative flex-1 overflow-hidden bg-workshop`} style={{ cursor: previewDesign ? "none" : shownTab.systemCursor }} onPointerMove={(event) => { const box = event.currentTarget.getBoundingClientRect(); setCursorPosition({ x: ((event.clientX - box.left) / box.width) * 100, y: ((event.clientY - box.top) / box.height) * 100 }); setHoveredZone(((event.target as HTMLElement).closest<HTMLElement>("[data-cursor-zone]")?.dataset["cursorZone"] as StateTab | undefined) ?? "default"); }} onPointerLeave={() => setHoveredZone(null)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); handleUpload(event.dataTransfer.files[0]); }}>
           {/* A mini storefront: hover each area to see the cursor shoppers get there; click one to edit that state. */}
           <div className="absolute inset-0 grid place-items-center overflow-y-auto px-4 py-10"><div className="grid w-full max-w-xl grid-cols-2 gap-3">
             {STATE_TABS.map((item) => <PreviewZone key={item.id} tab={item} active={activeState === item.id} standard={designFor(item.id) === null} onSelect={() => { setActiveState(item.id); setDrawing(false); }}/>)}
@@ -396,7 +397,8 @@ function CursorStudio() {
             <img src={previewDesign.image ?? svgDataUri(previewSvg ?? "")} alt={`${shownTab.label} cursor preview`} className="object-contain" style={{ width: previewDesign.size, height: previewDesign.size }} />
             <span className="absolute left-0 top-0 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sun ring-2 ring-workshop" />
           </div> : null}
-          <div className="absolute left-4 right-4 top-3 truncate text-xs font-semibold text-muted-foreground sm:right-24">Live preview · hover each area · showing {shownTab.label} ({shownMode === "custom" ? "custom" : shownMode === "system" ? "standard" : `same as Default${defaultMode === "system" ? ", standard" : ""}`})</div><div className="absolute right-4 top-3 hidden text-xs text-mint sm:block">● TRACKING</div><div className="absolute bottom-3 left-4 hidden text-xs text-muted-foreground sm:block">DROP PNG / GIF / SVG · GRID 22</div>
+          <div className="absolute right-3 top-2 z-30 flex items-center gap-2"><span className="hidden text-xs text-muted-foreground sm:inline">Background</span><Segmented<"Dark" | "Light"> values={["Dark", "Light"]} active={stageTone} setActive={setStageTone}/></div>
+          <div className="absolute left-4 right-4 top-3 truncate text-xs font-semibold text-muted-foreground sm:right-52">Live preview · hover each area · showing {shownTab.label} ({shownMode === "custom" ? "custom" : shownMode === "system" ? "standard" : `same as Default${defaultMode === "system" ? ", standard" : ""}`})</div><div className="absolute right-4 top-3 hidden text-xs text-mint sm:block">● TRACKING</div><div className="absolute bottom-3 left-4 hidden text-xs text-muted-foreground sm:block">DROP PNG / GIF / SVG · GRID 22</div>
         </div>}
         <div className="border-t border-border bg-panel px-4 py-3"><div className="flex items-center gap-2 overflow-x-auto"><span className="shrink-0 text-xs font-semibold text-muted-foreground">Colors</span>{CURSOR_COLORS.map((swatch) => { const active = mode !== "system" && current.color.toLowerCase() === swatch.hex; return <Button key={swatch.hex} variant="panel" aria-pressed={active} onClick={() => selectColor(swatch.hex)} className={`shrink-0 ${active ? "ring-1 ring-sun" : ""}`}><span className="size-4 rounded-sm ring-1 ring-border" style={{ background: swatch.hex }}/>{swatch.name}</Button>; })}<label className="flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-md bg-panel-raised px-3 text-sm font-semibold text-muted-foreground hover:text-foreground"><input aria-label="Custom cursor color" type="color" value={current.color} onChange={(event) => selectColor(event.target.value)} className="size-4 cursor-pointer border-0 bg-transparent p-0"/>Custom</label></div></div>
       </main>
@@ -451,7 +453,7 @@ function ModePicker<T extends CursorStateMode>({ options, mode, onChange }: { op
 }
 // Sample storefront content for each preview area, matching what each state targets on the store.
 const ZONE_MOCKS: Record<StateTab, React.ReactNode> = {
-  default: <><span className="h-2 w-4/5 rounded-full bg-muted-foreground/25"/><span className="h-2 w-3/5 rounded-full bg-muted-foreground/25"/><span className="h-2 w-2/3 rounded-full bg-muted-foreground/25"/></>,
+  default: <><span className="h-2 w-4/5 rounded-full bg-muted-foreground/45"/><span className="h-2 w-3/5 rounded-full bg-muted-foreground/45"/><span className="h-2 w-2/3 rounded-full bg-muted-foreground/45"/></>,
   pointer: <><span className="inline-flex h-8 w-fit items-center rounded-md bg-sun px-3 text-xs font-semibold text-ink">Add to cart</span><span className="text-xs text-sky underline">View details</span></>,
   text: <span className="flex h-8 items-center rounded-md border border-border bg-workshop px-2.5 text-xs text-muted-foreground">Search products…<span className="ml-0.5 h-3.5 w-px animate-pulse bg-foreground"/></span>,
   loading: <><span className="h-1.5 overflow-hidden rounded-full bg-panel-raised"><span className="block h-full w-1/2 animate-pulse rounded-full bg-primary"/></span><span className="text-xs text-muted-foreground">Next page loading…</span></>,
@@ -468,7 +470,7 @@ function PublishButton({ publishing, onPublish, className = "" }: { publishing: 
 }
 /** What the store shows right now, in plain words. Each item opens the tab that changes it. */
 function LiveSummary({ heading, items, onSelect }: { heading: string; items: SummaryItem[]; onSelect: (tab: InspectorTab) => void }) {
-  return <div className="mb-4 rounded-md bg-panel-raised p-2.5"><p className="mb-1.5 text-xs font-semibold text-muted-foreground">{heading}</p><div className="flex flex-wrap gap-1">{items.map((item) => <button key={item.label} type="button" onClick={() => onSelect(item.tab)} className="rounded-md bg-panel px-2 py-1 text-[11px] capitalize text-foreground ring-1 ring-border hover:ring-muted-foreground/50">{item.label}</button>)}</div></div>;
+  return <section className="mb-5 rounded-lg border border-border" aria-label={heading}><p className="border-b border-border px-3 py-2 text-sm font-semibold">{heading}</p><dl className="divide-y divide-border">{items.map((item) => <div key={item.label} className="flex items-center gap-2 px-3 py-2 text-sm"><dt className="text-muted-foreground">{item.label}</dt><dd className="ml-auto font-medium capitalize">{item.value}</dd><button type="button" onClick={() => onSelect(item.tab)} className="text-xs font-medium text-sun hover:underline">Change</button></div>)}</dl></section>;
 }
 
 function InspectorTabs({ active, onChange, badges }: { active: InspectorTab; onChange: (tab: InspectorTab) => void; badges: Partial<Record<InspectorTab, boolean>> }) {

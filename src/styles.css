@@ -169,19 +169,32 @@
   button, input { letter-spacing: 0; }
 }
 
-/* The live preview stays a dark stage, so white snow and light cursors show up like they do on most storefront photos. */
+/* The live preview is a stage with its own colors: dark by default so white snow and light cursors show, or light like most storefronts. */
 .preview-stage {
-  --workshop: oklch(0.25 0 0);
-  --panel: oklch(0.3 0 0);
-  --panel-raised: oklch(0.34 0 0);
-  --foreground: oklch(0.96 0 0);
-  --muted-foreground: oklch(0.72 0 0);
-  --border: oklch(0.42 0 0);
-  --sun: oklch(0.72 0.14 255);
-  --sky: oklch(0.72 0.14 255);
-  --ink: oklch(0.2 0 0);
+  --workshop: oklch(0.17 0 0);
+  --panel: oklch(0.27 0 0);
+  --panel-raised: oklch(0.33 0 0);
+  --foreground: oklch(0.98 0 0);
+  --muted-foreground: oklch(0.82 0 0);
+  --border: oklch(0.48 0 0);
+  --sun: oklch(0.74 0.15 255);
+  --sky: oklch(0.8 0.12 255);
+  --ink: oklch(0.15 0 0);
+  --primary: oklch(0.98 0 0);
 }
-.preview-stage.cursor-grid { background-image: radial-gradient(oklch(0.4 0 0 / 80%) 1.2px, transparent 1.2px); }
+.preview-stage.cursor-grid { background-image: radial-gradient(oklch(0.34 0 0) 1.2px, transparent 1.2px); }
+.preview-stage-light {
+  --workshop: oklch(0.97 0 0);
+  --panel: oklch(1 0 0);
+  --panel-raised: oklch(0.93 0 0);
+  --foreground: oklch(0.22 0 0);
+  --muted-foreground: oklch(0.42 0 0);
+  --border: oklch(0.8 0 0);
+  --sun: oklch(0.5 0.21 260);
+  --sky: oklch(0.5 0.21 260);
+  --ink: oklch(1 0 0);
+}
+.preview-stage-light.cursor-grid { background-image: radial-gradient(oklch(0.82 0 0) 1.2px, transparent 1.2px); }
 
 @layer utilities {
   .cursor-grid {
