@@ -46,6 +46,9 @@ const EFFECT_PAGE_LABELS: Record<EffectPage, string> = { index: "Home", product:
 interface Design { shapeId: string; color: string; size: number; hotspotX: number; hotspotY: number; outline: number; shadow: boolean; image: string | null; file: File | null }
 type Designs = Record<StateTab, Design>;
 interface Trail { style: TrailStyle | "off"; length: number; size: number; color: string | null }
+type InspectorTab = "cursor" | "trail" | "effects";
+interface SummaryItem { tab: InspectorTab; label: string }
+const INSPECTOR_TABS: Array<{ id: InspectorTab; label: string }> = [{ id: "cursor", label: "Cursor" }, { id: "trail", label: "Trail" }, { id: "effects", label: "Effects" }];
 type PublishState = "preview" | "never" | "published" | "standard" | "changed";
 
 function newDesign(): Design {
@@ -104,6 +107,7 @@ function CursorStudio() {
   // The store shows the normal computer cursor (published with enabled: false).
   const [liveStandard, setLiveStandard] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>("cursor");
   const previewRef = useRef<HTMLDivElement>(null);
   const trailCanvasRef = useRef<HTMLCanvasElement>(null);
   const effectsCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -169,6 +173,13 @@ function CursorStudio() {
 
   const designKey = designKeyOf(designs, defaultMode, modes, trail, effects);
   const status: PublishState = !embedded ? "preview" : publishedKey === null ? "never" : publishedKey !== designKey ? "changed" : liveStandard ? "standard" : "published";
+  const summaryHeading = status === "published" ? "Live on your store" : status === "changed" ? "Live after you publish" : status === "standard" ? "Your store shows the standard cursor" : "Your setup";
+  const summaryItems: SummaryItem[] = [
+    { tab: "cursor", label: defaultMode === "system" ? "Standard cursor" : designs.default.image ? "Your image cursor" : `${getCursorShape(designs.default.shapeId).name} cursor` },
+    { tab: "trail", label: trail.style === "off" ? "No trail" : `${trail.style} trail` },
+    { tab: "effects", label: effects.enabled ? `Falling ${effects.style}` : "No falling effect" },
+    { tab: "effects", label: effects.cart_burst ? `${effects.cart_burst_style === "cursor" ? "Cursor" : effects.cart_burst_style} on add to cart` : "No cart celebration" },
+  ];
   const transform = useMemo(() => ({ left: `${cursorPosition.x}%`, top: `${cursorPosition.y}%` }), [cursorPosition]);
   // Shadow is baked into the SVG so the preview matches the storefront exactly.
   const previewSvg = useMemo(() => previewDesign && !previewDesign.image ? designSvg(previewDesign) : null, [previewDesign]);
@@ -391,16 +402,23 @@ function CursorStudio() {
       </main>
 
       <aside className="scroll-slim order-3 border-t border-border bg-panel p-3.5 lg:sticky lg:top-0 lg:h-[calc(100vh-3.5rem)] lg:self-start lg:overflow-y-auto lg:border-l lg:border-t-0">
+        <LiveSummary heading={summaryHeading} items={summaryItems} onSelect={setInspectorTab}/>
+        <InspectorTabs active={inspectorTab} onChange={setInspectorTab} badges={{ trail: trail.style !== "off", effects: effects.enabled || effects.cart_burst }}/>
+        {inspectorTab === "cursor" ? <>
         <p className="mb-1 font-mono text-[10px] uppercase text-muted-foreground">Inspector · {tab.label}</p>
         <p className="mb-5 text-xs text-muted-foreground">{mode === "match" ? `${tab.target} use the Default cursor${defaultMode === "system" ? " (the standard computer cursor)" : ""}. Change anything below to customize it.` : mode === "system" ? `${tab.target} use the standard computer cursor. Change anything below to customize it.` : tab.target}</p>
         <Control label="Size" value={`${current.size} px`} accent="text-sun"><input aria-label="Cursor size" type="range" min="16" max="96" value={current.size} onChange={(event) => updateDesign({ size: Number(event.target.value) })} className="w-full accent-[var(--sun)]"/></Control>
         <Control label="Hotspot" value={`X ${Math.round(current.hotspotX)} · Y ${Math.round(current.hotspotY)}`} accent="text-primary"><div className="grid grid-cols-2 gap-2"><NumberInput label="Hotspot X" value={current.hotspotX} setValue={(hotspotX) => updateDesign({ hotspotX })}/><NumberInput label="Hotspot Y" value={current.hotspotY} setValue={(hotspotY) => updateDesign({ hotspotY })}/></div></Control>
         <Control label="Outline" value={`${current.outline} px`} accent="text-sky"><Segmented values={[0, 2, 4]} active={current.outline} setActive={(outline) => updateDesign({ outline })}/></Control>
         <Control label="Shadow" value={current.shadow ? "soft" : "off"} accent="text-mint"><Segmented values={["On", "Off"]} active={current.shadow ? "On" : "Off"} setActive={(value) => updateDesign({ shadow: value === "On" })}/></Control>
-        <div className="mb-4 mt-6 border-t border-border pt-4 font-mono text-[10px] uppercase text-muted-foreground">Trail · all states</div>
+        </> : null}
+        {inspectorTab === "trail" ? <>
+        <p className="mb-4 font-mono text-[10px] uppercase text-muted-foreground">Trail · all states</p>
         <Control label="Trail" value={trail.style} accent="text-primary"><div className="grid grid-cols-3 gap-1 rounded-md bg-panel-raised p-1">{(["off", ...TRAIL_STYLES] as const).map((style) => <button key={style} type="button" aria-pressed={trail.style === style} onClick={() => setTrail((prev) => ({ ...prev, style }))} className={`h-7 rounded-md px-2 font-mono text-[10px] capitalize ${trail.style === style ? "bg-primary font-bold text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>{style}</button>)}</div></Control>
         {trail.style !== "off" ? <><Control label="Trail length" value={`${trail.length}`}><input aria-label="Trail length" type="range" min="3" max="20" value={trail.length} onChange={(event) => setTrail((prev) => ({ ...prev, length: Number(event.target.value) }))} className="w-full accent-[var(--primary)]"/></Control><Control label="Trail size" value={`${trail.size} px`}><input aria-label="Trail size" type="range" min="2" max="16" value={trail.size} onChange={(event) => setTrail((prev) => ({ ...prev, size: Number(event.target.value) }))} className="w-full accent-[var(--primary)]"/></Control>{MULTICOLOR_TRAILS.includes(trail.style) ? <p className="mb-5 text-xs text-muted-foreground">Festive sparkles are red, green, and gold.</p> : <Control label="Trail color" value={trail.color ?? "cursor"}><div className="flex items-center gap-2"><Segmented values={["Cursor", "Custom"]} active={trail.color ? "Custom" : "Cursor"} setActive={(value) => setTrail((prev) => ({ ...prev, color: value === "Custom" ? (prev.color ?? designs.default.color) : null }))}/>{trail.color ? <input aria-label="Trail color" type="color" value={trail.color} onChange={(event) => setTrail((prev) => ({ ...prev, color: event.target.value }))} className="size-7 cursor-pointer rounded-sm border-0 bg-transparent p-0"/> : null}</div></Control>}</> : null}
-        <div className="mb-4 mt-6 flex items-center gap-1.5 border-t border-border pt-4 font-mono text-[10px] uppercase text-muted-foreground"><PartyPopper size={12}/>Celebration effects · whole store</div>
+        </> : null}
+        {inspectorTab === "effects" ? <>
+        <div className="mb-4 flex items-center gap-1.5 font-mono text-[10px] uppercase text-muted-foreground"><PartyPopper size={12}/>Celebration effects · whole store</div>
         <Control label="Falling effect" value={effects.enabled ? effects.style : "off"} accent="text-primary"><div className="grid grid-cols-3 gap-1 rounded-md bg-panel-raised p-1">{(["off", ...EFFECT_STYLES] as const).map((style) => { const active = style === "off" ? !effects.enabled : effects.enabled && effects.style === style; return <button key={style} type="button" aria-pressed={active} onClick={() => updateEffects(style === "off" ? { enabled: false } : { enabled: true, style })} className={`h-7 rounded-md px-2 font-mono text-[10px] capitalize ${active ? "bg-primary font-bold text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>{style}</button>; })}</div></Control>
         {effects.enabled ? <>
           <Control label="Amount" value={`${effects.density}`}><input aria-label="Effect amount" type="range" min="1" max="10" value={effects.density} onChange={(event) => updateEffects({ density: Number(event.target.value) })} className="w-full accent-[var(--primary)]"/></Control>
@@ -416,6 +434,7 @@ function CursorStudio() {
           {MULTICOLOR_BURSTS.includes(effects.cart_burst_style) ? <p className="mb-5 text-xs text-muted-foreground">{effects.cart_burst_style === "confetti" ? "Confetti uses a mix of bright colors." : defaultMode === "system" ? "Uses your custom Default cursor. With the standard cursor, confetti is shown instead." : "Throws copies of your Default cursor."}</p> : <Control label="Burst color" value={effects.cart_burst_color ?? "default"}><div className="flex items-center gap-2"><Segmented values={["Default", "Custom"]} active={effects.cart_burst_color ? "Custom" : "Default"} setActive={(value) => updateEffects({ cart_burst_color: value === "Custom" ? (effects.cart_burst_color ?? BURST_DEFAULT_COLORS[effects.cart_burst_style as "hearts" | "stars"]) : null })}/>{effects.cart_burst_color ? <input aria-label="Burst color" type="color" value={effects.cart_burst_color} onChange={(event) => updateEffects({ cart_burst_color: event.target.value })} className="size-7 cursor-pointer rounded-sm border-0 bg-transparent p-0"/> : null}</div></Control>}
         </> : null}
         <p className="mb-2 text-xs text-muted-foreground">Effects are skipped for shoppers who turn on reduced motion.</p>
+        </> : null}
         <div className="mt-6 border-t border-border pt-4"><Button variant="panel" className="mb-2 w-full" disabled={publishing || resetting || status === "standard"} onClick={() => void resetToComputerDefault()}>{resetting ? <LoaderCircle size={15} className="animate-spin"/> : <RotateCcw size={15}/>}Reset to computer default</Button><PublishButton publishing={publishing} onPublish={publishToStore} className="w-full"/><div className="mt-3 flex justify-center"><PublishStatus status={status}/></div></div>
       </aside>
     </div>
@@ -447,6 +466,15 @@ function PreviewZone({ tab, active, standard, onSelect }: { tab: (typeof STATE_T
 function PublishButton({ publishing, onPublish, className = "" }: { publishing: boolean; onPublish: () => void; className?: string }) {
   return <Button variant="sun" className={className} disabled={publishing} onClick={onPublish}>{publishing ? <LoaderCircle size={15} className="animate-spin"/> : <CloudUpload size={15}/>}{publishing ? "Publishing…" : "Publish to store"}</Button>;
 }
+/** What the store shows right now, in plain words. Each item opens the tab that changes it. */
+function LiveSummary({ heading, items, onSelect }: { heading: string; items: SummaryItem[]; onSelect: (tab: InspectorTab) => void }) {
+  return <div className="mb-4 rounded-md bg-panel-raised p-2.5"><p className="mb-1.5 font-mono text-[9px] uppercase text-muted-foreground">{heading}</p><div className="flex flex-wrap gap-1">{items.map((item) => <button key={item.label} type="button" onClick={() => onSelect(item.tab)} className="rounded-md bg-panel px-2 py-1 text-[11px] capitalize text-foreground ring-1 ring-border hover:ring-muted-foreground/50">{item.label}</button>)}</div></div>;
+}
+
+function InspectorTabs({ active, onChange, badges }: { active: InspectorTab; onChange: (tab: InspectorTab) => void; badges: Partial<Record<InspectorTab, boolean>> }) {
+  return <div className="mb-5 grid grid-cols-3 gap-1 rounded-md bg-panel-raised p-1" role="tablist" aria-label="Settings">{INSPECTOR_TABS.map((item) => <button key={item.id} type="button" role="tab" aria-selected={active === item.id} onClick={() => onChange(item.id)} className={`h-8 rounded-md font-mono text-[10px] uppercase transition ${active === item.id ? "bg-primary font-bold text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>{item.label}{badges[item.id] ? " •" : ""}</button>)}</div>;
+}
+
 function PublishStatus({ status }: { status: PublishState }) {
   const [label, tone] = {
     preview: ["Open in Shopify admin to publish", "text-muted-foreground"],
