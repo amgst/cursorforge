@@ -47,7 +47,8 @@ interface Design { shapeId: string; color: string; size: number; hotspotX: numbe
 type Designs = Record<StateTab, Design>;
 interface Trail { style: TrailStyle | "off"; length: number; size: number; color: string | null }
 type InspectorTab = "cursor" | "trail" | "background" | "cart";
-interface SummaryItem { tab: InspectorTab; label: string; value: string }
+interface SummaryItem { tab: InspectorTab; label: string; value: string; beta?: boolean }
+function BetaBadge() { return <span className="rounded-full border border-sun/60 bg-sun/15 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-foreground">Beta</span>; }
 type PublishState = "preview" | "never" | "published" | "standard" | "changed";
 
 function newDesign(): Design {
@@ -180,7 +181,7 @@ function CursorStudio() {
     { tab: "cursor", label: "Cursor", value: defaultMode === "system" ? "Standard" : designs.default.image ? "Your image" : getCursorShape(designs.default.shapeId).name },
     { tab: "trail", label: "Trail", value: trail.style === "off" ? "Off" : trail.style },
     { tab: "background", label: "Background effect", value: effects.enabled ? effects.style : "Off" },
-    { tab: "cart", label: "Add to cart", value: effects.cart_burst ? (effects.cart_burst_style === "cursor" ? "Your cursor" : effects.cart_burst_style) : "Off" },
+    { tab: "cart", label: "Add to cart", beta: true, value: effects.cart_burst ? (effects.cart_burst_style === "cursor" ? "Your cursor" : effects.cart_burst_style) : "Off" },
   ];
   const transform = useMemo(() => ({ left: `${cursorPosition.x}%`, top: `${cursorPosition.y}%` }), [cursorPosition]);
   // Shadow is baked into the SVG so the preview matches the storefront exactly.
@@ -204,6 +205,9 @@ function CursorStudio() {
   // Preview the burst as it comes out of an add-to-cart button: low in the middle of the preview.
   // Burst from where the sample Add to cart button was clicked, as it does on the store.
   const burstAt = (point: { x: number; y: number }) => { const canvas = effectsCanvasRef.current; if (!canvas) return; const box = canvas.getBoundingClientRect(); effectsRef.current?.burst({ x: point.x - box.left, y: point.y - box.top }); };
+  // A saved config can have the celebration off (configs saved before it existed default to off),
+  // so the sample button opens its settings instead of silently doing nothing.
+  const celebrationOff = () => { setInspectorTab("cart"); showToast("Add-to-cart celebration is off. Turn it on to see it here and on your store."); };
   const previewBurst = () => { const canvas = effectsCanvasRef.current; if (!canvas) return; const box = canvas.getBoundingClientRect(); effectsRef.current?.burst({ x: box.width / 2, y: box.height * 0.78 }); };
   const effectOptionsRef = useRef(effectOptions);
   effectOptionsRef.current = effectOptions;
@@ -383,7 +387,7 @@ function CursorStudio() {
         {drawing ? <div className="cursor-grid flex flex-1 bg-workshop"><DrawPad color={current.color} onColorChange={(color) => updateDesign({ color })} onCancel={() => setDrawing(false)} onDone={(file) => handleUpload(file, { hotspotX: 0, hotspotY: 0 })}/></div> : <div ref={previewRef} className={`${stageTone === "Dark" ? "preview-stage" : "preview-stage-light"} cursor-grid cursor-preview relative flex-1 overflow-hidden bg-workshop`} style={{ cursor: previewDesign ? "none" : shownTab.systemCursor }} onPointerMove={(event) => { const box = event.currentTarget.getBoundingClientRect(); setCursorPosition({ x: ((event.clientX - box.left) / box.width) * 100, y: ((event.clientY - box.top) / box.height) * 100 }); setHoveredZone(((event.target as HTMLElement).closest<HTMLElement>("[data-cursor-zone]")?.dataset["cursorZone"] as StateTab | undefined) ?? "default"); }} onPointerLeave={() => setHoveredZone(null)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); handleUpload(event.dataTransfer.files[0]); }}>
           {/* A mini storefront: hover each area to see the cursor shoppers get there; click one to edit that state. */}
           <div className="absolute inset-0 grid place-items-center overflow-y-auto px-4 py-10"><div className="grid w-full max-w-xl grid-cols-2 gap-3">
-            {STATE_TABS.map((item) => <PreviewZone key={item.id} tab={item} active={activeState === item.id} standard={designFor(item.id) === null} onSelect={() => { setActiveState(item.id); setDrawing(false); setInspectorTab("cursor"); }} onAddToCart={effects.cart_burst ? burstAt : undefined}/>)}
+            {STATE_TABS.map((item) => <PreviewZone key={item.id} tab={item} active={activeState === item.id} standard={designFor(item.id) === null} onSelect={() => { setActiveState(item.id); setDrawing(false); setInspectorTab("cursor"); }} onAddToCart={effects.cart_burst ? burstAt : celebrationOff}/>)}
           </div></div>
           <canvas ref={effectsCanvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-[5] size-full" />
           <canvas ref={trailCanvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 size-full" />
@@ -425,7 +429,8 @@ function CursorStudio() {
         <p className="mb-2 text-xs text-muted-foreground">Effects are skipped for shoppers who turn on reduced motion.</p>
         </> : null}
         {inspectorTab === "cart" ? <>
-        <div className="mb-4 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"><PartyPopper size={12}/>Plays once when a shopper adds a product</div>
+        <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"><PartyPopper size={12}/>Plays once when a shopper adds a product</div>
+        <p className="mb-4 rounded-md border border-sun/40 bg-sun/10 px-2.5 py-2 text-xs text-muted-foreground">Beta: works with most themes. Some themes and cart apps add products in a way we can't detect yet, so test it on your store after publishing.</p>
         <Control label="Add-to-cart celebration" value={effects.cart_burst ? effects.cart_burst_style : "off"}><div className="flex items-center gap-2"><Segmented values={["On", "Off"]} active={effects.cart_burst ? "On" : "Off"} setActive={(value) => updateEffects({ cart_burst: value === "On" })}/><Button variant="panel" onClick={previewBurst} disabled={drawing} title="Show the burst in the preview">Preview</Button></div><p className="mt-1.5 text-xs text-muted-foreground">A burst from the button a shopper presses to add a product to the cart, on every page. Themes that reload the page burst from the bottom corners. Try it on the Add to cart button in the preview.</p></Control>
         {effects.cart_burst ? <>
           <Control label="Celebration style" value=""><select aria-label="Celebration style" value={effects.cart_burst_style} onChange={(event) => { const style = event.target.value as BurstStyle; updateEffects({ cart_burst_style: style }); window.setTimeout(previewBurst, 0); }} className="h-9 w-full cursor-pointer rounded-md border border-border bg-panel px-2.5 text-sm text-foreground outline-none focus:border-sun">{BURST_STYLES.map((style) => <option key={style} value={style}>{BURST_LABELS[style]}</option>)}</select></Control>
@@ -471,7 +476,7 @@ function PublishButton({ publishing, onPublish, className = "" }: { publishing: 
 /** What the store shows right now, in plain words. Each item opens the tab that changes it. */
 function LiveSummary({ heading, items, active, onSelect, panel }: { heading: string; items: SummaryItem[]; active: InspectorTab | null; onSelect: (tab: InspectorTab) => void; panel: React.ReactNode }) {
   // The summary doubles as the settings menu: click a row to open its settings right under it.
-  return <section className="mb-5 overflow-hidden rounded-lg border border-border" aria-label={heading}><p className="border-b border-border px-3 py-2 text-sm font-semibold">{heading}</p><div className="divide-y divide-border">{items.map((item) => { const open = active === item.tab; return <div key={item.label}><button type="button" aria-expanded={open} onClick={() => onSelect(item.tab)} className={`flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm transition ${open ? "bg-panel-raised" : "hover:bg-panel-raised"}`}><span className={open ? "font-semibold text-foreground" : "text-muted-foreground"}>{item.label}</span><span className="ml-auto font-medium capitalize">{item.value}</span><ChevronDown size={14} className={`shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}/></button>{open ? <div className="border-t border-border px-3 pt-4">{panel}</div> : null}</div>; })}</div></section>;
+  return <section className="mb-5 overflow-hidden rounded-lg border border-border" aria-label={heading}><p className="border-b border-border px-3 py-2 text-sm font-semibold">{heading}</p><div className="divide-y divide-border">{items.map((item) => { const open = active === item.tab; return <div key={item.label}><button type="button" aria-expanded={open} onClick={() => onSelect(item.tab)} className={`flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm transition ${open ? "bg-panel-raised" : "hover:bg-panel-raised"}`}><span className={open ? "font-semibold text-foreground" : "text-muted-foreground"}>{item.label}</span>{item.beta ? <BetaBadge/> : null}<span className="ml-auto font-medium capitalize">{item.value}</span><ChevronDown size={14} className={`shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}/></button>{open ? <div className="border-t border-border px-3 pt-4">{panel}</div> : null}</div>; })}</div></section>;
 }
 
 
