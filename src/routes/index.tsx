@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronDown, CloudUpload, Gift, LoaderCircle, PartyPopper, Pencil, RotateCcw, ShieldCheck, Upload, X } from "lucide-react";
+import { ChevronDown, CloudUpload, LoaderCircle, PartyPopper, Pencil, RotateCcw, ShieldCheck, Upload, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/button";
 import { DrawPad } from "@/components/draw-pad";
@@ -11,7 +11,7 @@ import {
 } from "@/lib/cursor-config";
 import { createEffects, type EffectOptions, type EffectsInstance } from "@/lib/cursor-effects";
 import { deleteCursorImage, listCursorImages, loadCursorConfig, saveCursorConfig, uploadCursorImage } from "@/lib/cursor-config.functions";
-import { buildCursorSvg, CURSOR_COLORS, CURSOR_SHAPES, DEFAULT_SHAPE_ID, getCursorShape, HOLIDAY_LOOKS, SHAPE_CATEGORIES, shapeHotspot, svgDataUri, type HolidayLook } from "@/lib/cursor-presets";
+import { buildCursorSvg, CURSOR_COLORS, CURSOR_SHAPES, DEFAULT_SHAPE_ID, getCursorShape, SHAPE_CATEGORIES, shapeHotspot, svgDataUri } from "@/lib/cursor-presets";
 import { createTrail } from "@/lib/cursor-trail";
 
 export const Route = createFileRoute("/")({
@@ -236,15 +236,6 @@ function CursorStudio() {
     const [hotspotX, hotspotY] = shapeHotspot(shapeId, current.size);
     updateDesign({ shapeId, image: null, file: null, hotspotX, hotspotY }); setDrawing(false);
   };
-  /** Applies a holiday look: the Default cursor's shape and color plus a matching trail. Other settings are kept. */
-  const applyLook = (look: HolidayLook) => {
-    const [hotspotX, hotspotY] = shapeHotspot(look.shapeId, designs.default.size);
-    setActiveState("default"); setDefaultMode("custom"); setDrawing(false);
-    setDesigns((prev) => ({ ...prev, default: { ...prev.default, shapeId: look.shapeId, color: look.color, image: null, file: null, hotspotX, hotspotY } }));
-    setTrail((prev) => ({ ...prev, style: look.trail.style, color: look.trail.color }));
-  };
-  const lookActive = (look: HolidayLook) =>
-    defaultMode === "custom" && !designs.default.image && designs.default.shapeId === look.shapeId && designs.default.color.toLowerCase() === look.color && trail.style === look.trail.style && trail.color === look.trail.color;
   const selectColor = (color: string) => updateDesign(drawing ? { color } : { color, image: null, file: null });
   /** Uploads a local image to Shopify Files once; later calls for the same blob: URL reuse the upload. */
   const saveImage = (blobUrl: string, file: File) => {
@@ -389,7 +380,7 @@ function CursorStudio() {
           {activeState === "default" ? <ModePicker options={DEFAULT_MODE_OPTIONS} mode={defaultMode} onChange={setDefaultMode}/> : <ModePicker options={MODE_OPTIONS} mode={modes[activeState]} onChange={(next) => setMode(activeState, next)}/>}
           <div className="ml-auto flex gap-2 text-xs text-muted-foreground"><span>Hotspot {Math.round(current.hotspotX)},{Math.round(current.hotspotY)}</span><span>/</span><span>{current.size}px</span></div>
         </div>
-        {drawing ? null : <div className="flex items-center gap-2 overflow-x-auto border-b border-border bg-panel px-3 py-2" aria-label="Holiday looks"><span className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-holly"><Gift size={12}/>Holiday looks</span>{HOLIDAY_LOOKS.map((look) => { const active = lookActive(look); return <button key={look.id} type="button" aria-pressed={active} title={`${look.name} cursor with a ${look.trail.style} trail`} onClick={() => applyLook(look)} className={`flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-panel-raised px-2.5 text-xs font-medium transition ${active ? "text-foreground ring-1 ring-sun" : "text-muted-foreground hover:text-foreground"}`}><img src={svgDataUri(buildCursorSvg(look.shapeId, { color: look.color, outline: 2, shadow: false, size: 20 }))} alt="" className="size-5"/>{look.name}</button>; })}</div>}
+        <div className="border-b border-border bg-panel px-3 py-2" aria-label="Cursor colors"><div className="flex items-center gap-2 overflow-x-auto"><span className="shrink-0 text-xs font-semibold text-muted-foreground">Colors</span>{CURSOR_COLORS.map((swatch) => { const active = mode !== "system" && current.color.toLowerCase() === swatch.hex; return <Button key={swatch.hex} variant="panel" aria-pressed={active} onClick={() => selectColor(swatch.hex)} className={`h-8 shrink-0 px-2.5 text-xs ${active ? "ring-1 ring-sun" : ""}`}><span className="size-4 rounded-sm ring-1 ring-border" style={{ background: swatch.hex }}/>{swatch.name}</Button>; })}<label className="flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-md bg-panel-raised px-2.5 text-xs font-medium text-muted-foreground hover:text-foreground"><input aria-label="Custom cursor color" type="color" value={current.color} onChange={(event) => selectColor(event.target.value)} className="size-4 cursor-pointer border-0 bg-transparent p-0"/>Custom</label></div></div>
         {drawing ? <div className="cursor-grid flex flex-1 bg-workshop"><DrawPad color={current.color} onColorChange={(color) => updateDesign({ color })} onCancel={() => setDrawing(false)} onDone={(file) => handleUpload(file, { hotspotX: 0, hotspotY: 0 })}/></div> : <div ref={previewRef} className={`${stageTone === "Dark" ? "preview-stage" : "preview-stage-light"} cursor-grid cursor-preview relative flex-1 overflow-hidden bg-workshop`} style={{ cursor: previewDesign ? "none" : shownTab.systemCursor }} onPointerMove={(event) => { const box = event.currentTarget.getBoundingClientRect(); setCursorPosition({ x: ((event.clientX - box.left) / box.width) * 100, y: ((event.clientY - box.top) / box.height) * 100 }); setHoveredZone(((event.target as HTMLElement).closest<HTMLElement>("[data-cursor-zone]")?.dataset["cursorZone"] as StateTab | undefined) ?? "default"); }} onPointerLeave={() => setHoveredZone(null)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); handleUpload(event.dataTransfer.files[0]); }}>
           {/* A mini storefront: hover each area to see the cursor shoppers get there; click one to edit that state. */}
           <div className="absolute inset-0 grid place-items-center overflow-y-auto px-4 py-10"><div className="grid w-full max-w-xl grid-cols-2 gap-3">
@@ -404,7 +395,6 @@ function CursorStudio() {
           <div className="absolute right-3 top-2 z-30 flex items-center gap-2"><span className="hidden text-xs text-muted-foreground sm:inline">Background</span><Segmented<"Dark" | "Light"> values={["Light", "Dark"]} active={stageTone} setActive={setStageTone}/></div>
           <div className="absolute left-4 right-4 top-3 truncate text-xs font-semibold text-muted-foreground sm:right-52">Live preview · hover each area · showing {shownTab.label} ({shownMode === "custom" ? "custom" : shownMode === "system" ? "standard" : `same as Default${defaultMode === "system" ? ", standard" : ""}`})</div><div className="absolute right-4 top-3 hidden text-xs text-mint sm:block">● TRACKING</div><div className="absolute bottom-3 left-4 hidden text-xs text-muted-foreground sm:block">DROP PNG / GIF / SVG · GRID 22</div>
         </div>}
-        <div className="border-t border-border bg-panel px-4 py-3"><div className="flex items-center gap-2 overflow-x-auto"><span className="shrink-0 text-xs font-semibold text-muted-foreground">Colors</span>{CURSOR_COLORS.map((swatch) => { const active = mode !== "system" && current.color.toLowerCase() === swatch.hex; return <Button key={swatch.hex} variant="panel" aria-pressed={active} onClick={() => selectColor(swatch.hex)} className={`shrink-0 ${active ? "ring-1 ring-sun" : ""}`}><span className="size-4 rounded-sm ring-1 ring-border" style={{ background: swatch.hex }}/>{swatch.name}</Button>; })}<label className="flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-md bg-panel-raised px-3 text-sm font-semibold text-muted-foreground hover:text-foreground"><input aria-label="Custom cursor color" type="color" value={current.color} onChange={(event) => selectColor(event.target.value)} className="size-4 cursor-pointer border-0 bg-transparent p-0"/>Custom</label></div></div>
       </main>
 
       <aside className="scroll-slim order-3 rounded-xl border border-border bg-panel p-4 shadow-sm lg:sticky lg:top-3 lg:h-[calc(100vh-5rem)] lg:self-start lg:overflow-y-auto ">
