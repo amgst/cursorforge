@@ -19,7 +19,7 @@
  */
 
 @theme inline {
-  --font-display: "Space Grotesk", sans-serif;
+  --font-display: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Space Mono", monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -74,36 +74,36 @@
 }
 
 :root {
-  --radius: 0.375rem;
-  --background: oklch(0.195 0.015 275);
-  --foreground: oklch(0.946 0.01 270);
-  --card: oklch(0.235 0.02 275);
-  --card-foreground: oklch(0.946 0.01 270);
-  --popover: oklch(0.235 0.02 275);
-  --popover-foreground: oklch(0.946 0.01 270);
-  --primary: oklch(0.68 0.22 34);
-  --primary-foreground: oklch(0.205 0.02 275);
-  --secondary: oklch(0.275 0.025 275);
-  --secondary-foreground: oklch(0.946 0.01 270);
-  --muted: oklch(0.275 0.025 275);
-  --muted-foreground: oklch(0.67 0.02 270);
-  --accent: oklch(0.82 0.17 86);
-  --accent-foreground: oklch(0.205 0.02 275);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.36 0.025 275 / 55%);
-  --input: oklch(0.31 0.025 275);
-  --ring: oklch(0.82 0.17 86);
-  --workshop: oklch(0.195 0.015 275);
-  --panel: oklch(0.225 0.02 275);
-  --panel-raised: oklch(0.275 0.025 275);
-  --paper: oklch(0.946 0.01 270);
-  --ink: oklch(0.205 0.02 275);
-  --sun: oklch(0.83 0.17 86);
-  --mint: oklch(0.77 0.16 162);
-  --sky: oklch(0.73 0.15 235);
-  --holly: oklch(0.68 0.2 22);
-  --overlay: oklch(0.08 0.01 275 / 72%);
+  --radius: 0.5rem;
+  --background: oklch(0.955 0 0);
+  --foreground: oklch(0.29 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.29 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.29 0 0);
+  --primary: oklch(0.29 0 0);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.94 0 0);
+  --secondary-foreground: oklch(0.29 0 0);
+  --muted: oklch(0.94 0 0);
+  --muted-foreground: oklch(0.5 0 0);
+  --accent: oklch(0.52 0.2 260);
+  --accent-foreground: oklch(1 0 0);
+  --destructive: oklch(0.55 0.21 25);
+  --destructive-foreground: oklch(1 0 0);
+  --border: oklch(0.9 0 0);
+  --input: oklch(0.86 0 0);
+  --ring: oklch(0.52 0.2 260);
+  --workshop: oklch(0.955 0 0);
+  --panel: oklch(1 0 0);
+  --panel-raised: oklch(0.955 0 0);
+  --paper: oklch(0.29 0 0);
+  --ink: oklch(1 0 0);
+  --sun: oklch(0.52 0.2 260);
+  --mint: oklch(0.55 0.14 155);
+  --sky: oklch(0.52 0.2 260);
+  --holly: oklch(0.55 0.21 25);
+  --overlay: oklch(0.2 0 0 / 45%);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -169,14 +169,28 @@
   button, input { letter-spacing: 0; }
 }
 
+/* The live preview stays a dark stage, so white snow and light cursors show up like they do on most storefront photos. */
+.preview-stage {
+  --workshop: oklch(0.25 0 0);
+  --panel: oklch(0.3 0 0);
+  --panel-raised: oklch(0.34 0 0);
+  --foreground: oklch(0.96 0 0);
+  --muted-foreground: oklch(0.72 0 0);
+  --border: oklch(0.42 0 0);
+  --sun: oklch(0.72 0.14 255);
+  --sky: oklch(0.72 0.14 255);
+  --ink: oklch(0.2 0 0);
+}
+.preview-stage.cursor-grid { background-image: radial-gradient(oklch(0.4 0 0 / 80%) 1.2px, transparent 1.2px); }
+
 @layer utilities {
   .cursor-grid {
-    background-image: radial-gradient(oklch(0.43 0.03 275 / 70%) 1.3px, transparent 1.3px);
+    background-image: radial-gradient(oklch(0.8 0 0 / 70%) 1.2px, transparent 1.2px);
     background-size: 22px 22px;
   }
   /* The preview sets one cursor for the area under the pointer; its sample buttons and fields must not override it. */
   .cursor-preview * { cursor: inherit !important; }
-  .cursor-preview-shadow { filter: drop-shadow(6px 8px 3px oklch(0.08 0.01 275 / 55%)); }
+  .cursor-preview-shadow { filter: drop-shadow(3px 5px 3px oklch(0.2 0 0 / 25%)); }
   .scroll-slim { scrollbar-width: thin; scrollbar-color: var(--border) transparent; scrollbar-gutter: stable; }
   .scroll-slim::-webkit-scrollbar { width: 6px; }
   .scroll-slim::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
@@ -190,7 +204,7 @@
   image-rendering: pixelated;
   cursor: crosshair;
   background:
-    linear-gradient(to right, oklch(1 0 0 / 7%) 1px, transparent 1px) 0 0 / calc(100% / 32) calc(100% / 32),
-    linear-gradient(to bottom, oklch(1 0 0 / 7%) 1px, transparent 1px) 0 0 / calc(100% / 32) calc(100% / 32),
-    repeating-conic-gradient(oklch(0.3 0.01 275) 0 25%, oklch(0.26 0.01 275) 0 50%) 0 0 / calc(100% / 16) calc(100% / 16);
+    linear-gradient(to right, oklch(0 0 0 / 6%) 1px, transparent 1px) 0 0 / calc(100% / 32) calc(100% / 32),
+    linear-gradient(to bottom, oklch(0 0 0 / 6%) 1px, transparent 1px) 0 0 / calc(100% / 32) calc(100% / 32),
+    repeating-conic-gradient(oklch(1 0 0) 0 25%, oklch(0.95 0 0) 0 50%) 0 0 / calc(100% / 16) calc(100% / 16);
 }

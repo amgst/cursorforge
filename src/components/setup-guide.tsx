@@ -28,7 +28,7 @@ export function SetupGuide({ apiKey, embedded, published }: { apiKey: string | u
     setDismissed(true);
     try { window.localStorage.setItem(DISMISS_KEY, "1"); } catch { /* ignore */ }
   };
-  if (dismissed) return <button type="button" onClick={() => { setDismissed(false); try { window.localStorage.removeItem(DISMISS_KEY); } catch { /* ignore */ } }} className="w-full border-b border-border bg-panel px-4 py-1.5 text-left font-mono text-[10px] uppercase text-muted-foreground hover:text-foreground">Show setup guide</button>;
+  if (dismissed) return <button type="button" onClick={() => { setDismissed(false); try { window.localStorage.removeItem(DISMISS_KEY); } catch { /* ignore */ } }} className="w-full border-b border-border bg-panel px-4 py-1.5 text-left text-xs font-semibold text-muted-foreground hover:text-foreground">Show setup guide</button>;
 
   const steps = [
     { title: "Design your cursor", body: "Pick a shape and color, upload an image, or draw one. Use the Pointer, Text and Loading tabs for links, text fields and page loads.", done: true },
@@ -39,9 +39,9 @@ export function SetupGuide({ apiKey, embedded, published }: { apiKey: string | u
   return <section aria-label="Setup guide" className="border-b border-border bg-panel px-4 py-3">
     <div className="flex items-start gap-3">
       <div className="min-w-0 flex-1">
-        <p className="font-mono text-[10px] uppercase text-muted-foreground">Setup · show your cursor on your store</p>
+        <p className="text-xs font-semibold text-muted-foreground">Setup · show your cursor on your store</p>
         <ol className="mt-2 grid gap-2 md:grid-cols-3">{steps.map((step, index) => <li key={step.title} className="flex gap-2 rounded-md bg-panel-raised p-2.5">
-          <span className={`grid size-5 shrink-0 place-items-center rounded-full font-mono text-[10px] font-bold ${step.done ? "bg-mint text-ink" : "bg-workshop text-muted-foreground ring-1 ring-border"}`}>{step.done ? <Check size={11}/> : index + 1}</span>
+          <span className={`grid size-5 shrink-0 place-items-center rounded-full text-xs font-bold ${step.done ? "bg-mint text-ink" : "bg-workshop text-muted-foreground ring-1 ring-border"}`}>{step.done ? <Check size={11}/> : index + 1}</span>
           <div className="min-w-0"><p className="text-sm font-semibold">{step.title}</p><p className="mt-0.5 text-xs text-muted-foreground">{step.body}</p>
             {index === 2 ? embedded && apiKey ? <a href={themeEditorEmbedLink(apiKey, shop)} target="_top" className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-md bg-sun px-3 text-xs font-semibold text-ink hover:brightness-105">Turn on in theme<ExternalLink size={12}/></a> : <p className="mt-1 text-xs text-muted-foreground">Online Store → Themes → Customize → App embeds.</p> : null}
           </div>

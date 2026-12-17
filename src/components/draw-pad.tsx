@@ -96,7 +96,7 @@ export function DrawPad({ color, onColorChange, onCancel, onDone }: {
         <ToolButton active={tool === "pen"} onClick={() => setTool("pen")} label="Pen"><Pencil size={14}/></ToolButton>
         <ToolButton active={tool === "eraser"} onClick={() => setTool("eraser")} label="Eraser"><Eraser size={14}/></ToolButton>
       </div>
-      <div className="inline-flex rounded-md bg-panel-raised p-1">{[1, 2, 3].map((value) => <ToolButton key={value} active={brush === value} onClick={() => setBrush(value)} label={`Brush ${value}px`}><span className="font-mono text-[10px]">{value}px</span></ToolButton>)}</div>
+      <div className="inline-flex rounded-md bg-panel-raised p-1">{[1, 2, 3].map((value) => <ToolButton key={value} active={brush === value} onClick={() => setBrush(value)} label={`Brush ${value}px`}><span className="text-xs">{value}px</span></ToolButton>)}</div>
       <div className="flex items-center gap-1">{CURSOR_COLORS.map((swatch) => <button key={swatch.hex} type="button" aria-label={swatch.name} title={swatch.name} onClick={() => { onColorChange(swatch.hex); setTool("pen"); }} className={`size-6 rounded-sm ring-offset-2 ring-offset-workshop ${color.toLowerCase() === swatch.hex ? "ring-2 ring-foreground" : "ring-1 ring-border"}`} style={{ background: swatch.hex }}/>)}<input aria-label="Custom color" type="color" value={color} onChange={(event) => { onColorChange(event.target.value); setTool("pen"); }} className="size-6 cursor-pointer rounded-sm border-0 bg-transparent p-0"/></div>
       <div className="inline-flex gap-1"><Button variant="panel" onClick={undo} disabled={!canUndo} aria-label="Undo"><Undo2 size={14}/></Button><Button variant="panel" onClick={clear} aria-label="Clear"><Trash2 size={14}/></Button></div>
     </div>
@@ -111,11 +111,11 @@ export function DrawPad({ color, onColorChange, onCancel, onDone }: {
       onPointerUp={() => { lastCell.current = null; }}
       onPointerCancel={() => { lastCell.current = null; }}
     />
-    <p className="font-mono text-[9px] uppercase text-muted-foreground">{GRID}×{GRID} pixels · exported as {EXPORT_SIZE}px PNG · set the click point with Hotspot</p>
+    <p className="text-xs font-semibold text-muted-foreground">{GRID}×{GRID} pixels · exported as {EXPORT_SIZE}px PNG · set the click point with Hotspot</p>
     <div className="flex gap-2"><Button variant="panel" onClick={onCancel}><X size={14}/>Cancel</Button><Button onClick={finish}><Check size={14}/>Use drawing</Button></div>
   </div>;
 }
 
 function ToolButton({ active, onClick, label, children }: { active: boolean; onClick: () => void; label: string; children: React.ReactNode }) {
-  return <button type="button" aria-label={label} title={label} aria-pressed={active} onClick={onClick} className={`grid h-7 min-w-8 place-items-center rounded-md px-2 ${active ? "bg-sky text-ink" : "text-muted-foreground hover:text-foreground"}`}>{children}</button>;
+  return <button type="button" aria-label={label} title={label} aria-pressed={active} onClick={onClick} className={`grid h-7 min-w-8 place-items-center rounded-md px-2 ${active ? "bg-panel text-foreground shadow-sm ring-1 ring-border" : "text-muted-foreground hover:text-foreground"}`}>{children}</button>;
 }
