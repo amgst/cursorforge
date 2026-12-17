@@ -30,11 +30,18 @@ export const EFFECT_DEFAULT_COLORS: Record<EffectStyle, string> = {
   stars: "#f5c518", snow: "#ffffff", confetti: "#f4511e", hearts: "#e63950", leaves: "#d35400",
 };
 /** What the add-to-cart burst throws. "cursor" uses the store's Default cursor image. */
-export const BURST_STYLES = ["confetti", "hearts", "stars", "cursor"] as const;
+// Append new styles only: saved configs store the name, and older storefront scripts fall back to confetti
+// for a name they don't know.
+export const BURST_STYLES = ["confetti", "hearts", "stars", "cursor", "snow", "sparkles", "coins", "leaves", "streamers"] as const;
 export type BurstStyle = (typeof BURST_STYLES)[number];
 /** Bursts drawn in their own colors or images, so the burst color setting doesn't apply. */
-export const MULTICOLOR_BURSTS: readonly BurstStyle[] = ["confetti", "cursor"];
-export const BURST_DEFAULT_COLORS: Record<"hearts" | "stars", string> = { hearts: "#e63950", stars: "#f5c518" };
+export const MULTICOLOR_BURSTS: readonly BurstStyle[] = ["confetti", "cursor", "leaves", "streamers"];
+export type SingleColorBurst = Exclude<BurstStyle, "confetti" | "cursor" | "leaves" | "streamers">;
+export const BURST_DEFAULT_COLORS: Record<SingleColorBurst, string> = { hearts: "#e63950", stars: "#f5c518", snow: "#8fd3ff", sparkles: "#f5c518", coins: "#e0a800" };
+/** Names shown in the editor's Celebration style dropdown. */
+export const BURST_LABELS: Record<BurstStyle, string> = {
+  confetti: "Confetti", hearts: "Hearts", stars: "Stars", cursor: "Your cursor", snow: "Snowflakes", sparkles: "Sparkles", coins: "Gold coins", leaves: "Leaves", streamers: "Streamers",
+};
 
 /** Theme template names (Liquid `template.name`) an effect can be limited to. */
 export const EFFECT_PAGES = ["index", "product", "collection", "cart"] as const;

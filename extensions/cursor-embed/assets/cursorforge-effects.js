@@ -10,8 +10,8 @@
   var CONFETTI_COLORS = ["#f4511e", "#f5c518", "#1f8a4c", "#2f80ed", "#e63950", "#9b51e0"];
   var LEAF_COLORS = ["#c0392b", "#d35400", "#e67e22", "#b7950b", "#8e5a2b"];
   // Keep in sync with BURST_STYLES and BURST_DEFAULT_COLORS in src/lib/cursor-config.ts.
-  var BURST_STYLES = ["confetti", "hearts", "stars", "cursor"];
-  var BURST_COLORS = { hearts: "#e63950", stars: "#f5c518" };
+  var BURST_STYLES = ["confetti", "hearts", "stars", "cursor", "snow", "sparkles", "coins", "leaves", "streamers"];
+  var BURST_COLORS = { hearts: "#e63950", stars: "#f5c518", snow: "#8fd3ff", sparkles: "#f5c518", coins: "#e0a800" };
   // Particles per density step on a 1280x800 viewport; scaled by the viewport's area.
   var PER_DENSITY = 6;
   var MAX_RATIO = 2;
@@ -86,6 +86,38 @@
     ctx.quadraticCurveTo(radius * 0.8, 0, 0, radius);
     ctx.quadraticCurveTo(-radius * 0.8, 0, 0, -radius);
     ctx.fill();
+  }
+
+  function drawSparkle(ctx, radius) {
+    ctx.beginPath();
+    ctx.moveTo(0, -radius);
+    ctx.quadraticCurveTo(radius * 0.15, -radius * 0.15, radius, 0);
+    ctx.quadraticCurveTo(radius * 0.15, radius * 0.15, 0, radius);
+    ctx.quadraticCurveTo(-radius * 0.15, radius * 0.15, -radius, 0);
+    ctx.quadraticCurveTo(-radius * 0.15, -radius * 0.15, 0, -radius);
+    ctx.fill();
+  }
+
+  function drawCoin(ctx, radius, flip) {
+    // Flip squashes the coin sideways so it looks like it's spinning.
+    var w = Math.max(Math.abs(flip), 0.15);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, radius * w, radius, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,0.25)";
+    ctx.lineWidth = Math.max(1, radius / 5);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, radius * w * 0.62, radius * 0.62, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  function drawStreamer(ctx, radius, wave) {
+    ctx.lineWidth = Math.max(1.5, radius / 3);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(0, -radius * 1.6);
+    ctx.bezierCurveTo(radius * 0.8 * wave, -radius * 0.6, -radius * 0.8 * wave, radius * 0.6, 0, radius * 1.6);
+    ctx.stroke();
   }
 
   function drawConfetti(ctx, radius, flip) {
@@ -195,6 +227,9 @@
       else if (style === "snow") drawSnowflake(ctx, radius);
       else if (style === "hearts") drawHeart(ctx, radius);
       else if (style === "leaves") drawLeaf(ctx, radius);
+      else if (style === "sparkles") drawSparkle(ctx, radius);
+      else if (style === "coins") drawCoin(ctx, radius, Math.cos(particle.age / 90 + particle.phase));
+      else if (style === "streamers") drawStreamer(ctx, radius, Math.sin(particle.age / 150 + particle.phase));
       else drawConfetti(ctx, particle.size, Math.cos(particle.age / 120 + particle.phase));
       ctx.restore();
     }
@@ -281,7 +316,7 @@
         phase: Math.random() * Math.PI * 2,
         rotation: style === "cursor" ? (Math.random() - 0.5) * 0.8 : Math.random() * Math.PI * 2,
         spin: (Math.random() - 0.5) * (style === "cursor" ? 0.006 : 0.02),
-        color: style === "confetti" || style === "cursor" ? pick(CONFETTI_COLORS) : opts.burstColor,
+        color: style === "confetti" || style === "cursor" || style === "streamers" ? pick(CONFETTI_COLORS) : style === "leaves" ? pick(LEAF_COLORS) : opts.burstColor,
         age: 0,
         life: 2600 + Math.random() * 1200,
       };
