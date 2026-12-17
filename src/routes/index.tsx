@@ -6,7 +6,7 @@ import { DrawPad } from "@/components/draw-pad";
 import { SetupGuide } from "@/components/setup-guide";
 import { getSessionToken, isEmbeddedInAdmin, requestReview, showToast } from "@/lib/app-bridge";
 import {
-  CURSOR_IMAGE_MAX_BYTES, CURSOR_IMAGE_TYPES, CURSOR_STATES, DEFAULT_EFFECTS, DEFAULT_STATE_MODES, STARTER_EFFECTS, EFFECT_DEFAULT_COLORS, EFFECT_PAGES, EFFECT_STYLES, MULTICOLOR_EFFECTS, MULTICOLOR_TRAILS, TRAIL_STYLES,
+  BURST_DEFAULT_COLORS, BURST_STYLES, MULTICOLOR_BURSTS, CURSOR_IMAGE_MAX_BYTES, CURSOR_IMAGE_TYPES, CURSOR_STATES, DEFAULT_EFFECTS, DEFAULT_STATE_MODES, STARTER_EFFECTS, EFFECT_DEFAULT_COLORS, EFFECT_PAGES, EFFECT_STYLES, MULTICOLOR_EFFECTS, MULTICOLOR_TRAILS, TRAIL_STYLES,
   type CursorConfig, type CursorDesign, type CursorEffects, type CursorImage, type CursorStateId, type CursorStateMode, type DefaultCursorMode, type EffectPage, type TrailStyle,
 } from "@/lib/cursor-config";
 import { createEffects, type EffectOptions, type EffectsInstance } from "@/lib/cursor-effects";
@@ -73,7 +73,7 @@ function savedDesign(design: Design, imageUrl: string | null): CursorDesign {
 /** Fingerprint of everything that gets published, for the Published / Unpublished changes badge. */
 function designKeyOf(designs: Designs, defaultMode: DefaultCursorMode, modes: Modes, trail: Trail, effects: CursorEffects) {
   const strip = (design: Design) => ({ ...design, file: undefined, hotspotX: Math.round(design.hotspotX), hotspotY: Math.round(design.hotspotY), color: design.color.toLowerCase() });
-  const effectsKey = { ...effects, color: effects.color?.toLowerCase() ?? null, pages: [...effects.pages].sort() };
+  const effectsKey = { ...effects, color: effects.color?.toLowerCase() ?? null, cart_burst_color: effects.cart_burst_color?.toLowerCase() ?? null, pages: [...effects.pages].sort() };
   return JSON.stringify({ default: strip(designs.default), defaultMode, states: CURSOR_STATES.map((id) => [id, modes[id], modes[id] === "custom" ? strip(designs[id]) : null]), trail, effects: effectsKey });
 }
 
@@ -182,7 +182,14 @@ function CursorStudio() {
   }, [drawing, trailOptions]);
   // Live effects preview using the same engine as the storefront, kept across option changes so
   // flakes don't restart while a slider moves.
-  const effectOptions = useMemo<EffectOptions>(() => ({ style: effects.enabled ? effects.style : null, color: effects.color, density: effects.density, speed: effects.speed, size: effects.size }), [effects.enabled, effects.style, effects.color, effects.density, effects.speed, effects.size]);
+  // The cursor burst throws the custom Default cursor, like the storefront; the standard cursor falls back to confetti.
+  const burstImage = useMemo(() => {
+    if (defaultMode === "system") return null;
+    return designs.default.image ?? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(designSvg(designs.default))}`;
+  }, [defaultMode, designs.default]);
+  const effectOptions = useMemo<EffectOptions>(() => ({ style: effects.enabled ? effects.style : null, color: effects.color, density: effects.density, speed: effects.speed, size: effects.size, burstStyle: effects.cart_burst_style, burstColor: effects.cart_burst_color, burstImage }), [effects.enabled, effects.style, effects.color, effects.density, effects.speed, effects.size, effects.cart_burst_style, effects.cart_burst_color, burstImage]);
+  // Preview the burst as it comes out of an add-to-cart button: low in the middle of the preview.
+  const previewBurst = () => { const canvas = effectsCanvasRef.current; if (!canvas) return; const box = canvas.getBoundingClientRect(); effectsRef.current?.burst({ x: box.width / 2, y: box.height * 0.78 }); };
   const effectOptionsRef = useRef(effectOptions);
   effectOptionsRef.current = effectOptions;
   useEffect(() => {
@@ -403,7 +410,11 @@ function CursorStudio() {
           <Control label="Show on" value={effects.pages.length ? `${effects.pages.length} page type${effects.pages.length > 1 ? "s" : ""}` : "all pages"}><div className="flex flex-wrap gap-1"><Chip active={effects.pages.length === 0} onClick={() => updateEffects({ pages: [] })}>All pages</Chip>{EFFECT_PAGES.map((page) => <Chip key={page} active={effects.pages.includes(page)} onClick={() => toggleEffectPage(page)}>{EFFECT_PAGE_LABELS[page]}</Chip>)}</div></Control>
           <Control label="Schedule" value={effects.start_date || effects.end_date ? "dates set" : "always"}><div className="grid grid-cols-2 gap-2"><DateInput label="Start date" value={effects.start_date} setValue={(start_date) => updateEffects({ start_date })}/><DateInput label="End date" value={effects.end_date} setValue={(end_date) => updateEffects({ end_date })}/></div><p className={`mt-1.5 text-xs ${scheduleInvalid ? "text-holly" : "text-muted-foreground"}`}>{scheduleInvalid ? "End date is before the start date." : "Optional. Uses each shopper's local date, so a holiday effect can switch itself on and off."}</p></Control>
         </> : null}
-        <Control label="Add-to-cart confetti" value={effects.cart_burst ? "on" : "off"} accent="text-mint"><div className="flex items-center gap-2"><Segmented values={["On", "Off"]} active={effects.cart_burst ? "On" : "Off"} setActive={(value) => updateEffects({ cart_burst: value === "On" })}/><Button variant="panel" onClick={() => effectsRef.current?.burst()} disabled={drawing} title="Show the burst in the preview">Preview</Button></div><p className="mt-1.5 text-xs text-muted-foreground">A confetti burst when a shopper adds a product to the cart, on every page.</p></Control>
+        <Control label="Add-to-cart celebration" value={effects.cart_burst ? effects.cart_burst_style : "off"} accent="text-mint"><div className="flex items-center gap-2"><Segmented values={["On", "Off"]} active={effects.cart_burst ? "On" : "Off"} setActive={(value) => updateEffects({ cart_burst: value === "On" })}/><Button variant="panel" onClick={previewBurst} disabled={drawing} title="Show the burst in the preview">Preview</Button></div><p className="mt-1.5 text-xs text-muted-foreground">A burst from the button a shopper presses to add a product to the cart, on every page. Themes that reload the page burst from the bottom corners.</p></Control>
+        {effects.cart_burst ? <>
+          <Control label="Burst" value={effects.cart_burst_style}><div className="grid grid-cols-2 gap-1 rounded-md bg-panel-raised p-1">{BURST_STYLES.map((style) => <button key={style} type="button" aria-pressed={effects.cart_burst_style === style} onClick={() => updateEffects({ cart_burst_style: style })} className={`h-7 rounded-md px-2 font-mono text-[10px] capitalize ${effects.cart_burst_style === style ? "bg-primary font-bold text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>{style === "cursor" ? "your cursor" : style}</button>)}</div></Control>
+          {MULTICOLOR_BURSTS.includes(effects.cart_burst_style) ? <p className="mb-5 text-xs text-muted-foreground">{effects.cart_burst_style === "confetti" ? "Confetti uses a mix of bright colors." : defaultMode === "system" ? "Uses your custom Default cursor. With the standard cursor, confetti is shown instead." : "Throws copies of your Default cursor."}</p> : <Control label="Burst color" value={effects.cart_burst_color ?? "default"}><div className="flex items-center gap-2"><Segmented values={["Default", "Custom"]} active={effects.cart_burst_color ? "Custom" : "Default"} setActive={(value) => updateEffects({ cart_burst_color: value === "Custom" ? (effects.cart_burst_color ?? BURST_DEFAULT_COLORS[effects.cart_burst_style as "hearts" | "stars"]) : null })}/>{effects.cart_burst_color ? <input aria-label="Burst color" type="color" value={effects.cart_burst_color} onChange={(event) => updateEffects({ cart_burst_color: event.target.value })} className="size-7 cursor-pointer rounded-sm border-0 bg-transparent p-0"/> : null}</div></Control>}
+        </> : null}
         <p className="mb-2 text-xs text-muted-foreground">Effects are skipped for shoppers who turn on reduced motion.</p>
         <div className="mt-6 border-t border-border pt-4"><Button variant="panel" className="mb-2 w-full" disabled={publishing || resetting || status === "standard"} onClick={() => void resetToComputerDefault()}>{resetting ? <LoaderCircle size={15} className="animate-spin"/> : <RotateCcw size={15}/>}Reset to computer default</Button><PublishButton publishing={publishing} onPublish={publishToStore} className="w-full"/><div className="mt-3 flex justify-center"><PublishStatus status={status}/></div></div>
       </aside>

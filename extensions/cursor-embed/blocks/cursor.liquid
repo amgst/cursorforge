@@ -297,6 +297,14 @@
     data-start="{{ effects.start_date | escape }}"
     data-end="{{ effects.end_date | escape }}"
     data-cart-burst="{{ effects.cart_burst }}"
+    {%- if effects.cart_burst %}
+      data-burst-style="{{ effects.cart_burst_style | escape }}"
+      data-burst-color="{{ effects.cart_burst_color | escape }}"
+      {%- comment -%} The cursor burst throws the custom Default cursor; without one it falls back to confetti. {%- endcomment -%}
+      {%- if effects.cart_burst_style == 'cursor' and default_src != blank and default_system == false %}
+        data-burst-image="{{ default_src | escape }}"
+      {%- endif -%}
+    {%- endif %}
   ></div>
   <script src="{{ 'cursorforge-effects.js' | asset_url }}" defer></script>
 {%- endif -%}

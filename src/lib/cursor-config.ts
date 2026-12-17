@@ -29,6 +29,13 @@ export const MULTICOLOR_EFFECTS: readonly EffectStyle[] = ["confetti", "leaves"]
 export const EFFECT_DEFAULT_COLORS: Record<EffectStyle, string> = {
   stars: "#f5c518", snow: "#ffffff", confetti: "#f4511e", hearts: "#e63950", leaves: "#d35400",
 };
+/** What the add-to-cart burst throws. "cursor" uses the store's Default cursor image. */
+export const BURST_STYLES = ["confetti", "hearts", "stars", "cursor"] as const;
+export type BurstStyle = (typeof BURST_STYLES)[number];
+/** Bursts drawn in their own colors or images, so the burst color setting doesn't apply. */
+export const MULTICOLOR_BURSTS: readonly BurstStyle[] = ["confetti", "cursor"];
+export const BURST_DEFAULT_COLORS: Record<"hearts" | "stars", string> = { hearts: "#e63950", stars: "#f5c518" };
+
 /** Theme template names (Liquid `template.name`) an effect can be limited to. */
 export const EFFECT_PAGES = ["index", "product", "collection", "cart"] as const;
 export type EffectPage = (typeof EFFECT_PAGES)[number];
@@ -53,15 +60,19 @@ export const effectsSchema = z
     // Optional schedule in the visitor's local time, inclusive. null = no limit.
     start_date: isoDate.nullable().default(null),
     end_date: isoDate.nullable().default(null),
-    // Confetti from the bottom corners when a shopper adds something to the cart.
+    // A burst when a shopper adds something to the cart: from the button they pressed,
+    // or from the bottom corners when there's no button to aim from (themes that reload the page).
     cart_burst: z.boolean().default(false),
+    cart_burst_style: z.enum(BURST_STYLES).default("confetti"),
+    // null = the burst's own color (BURST_DEFAULT_COLORS). Ignored for MULTICOLOR_BURSTS.
+    cart_burst_color: hex.nullable().default(null),
   })
   .default({});
 export type CursorEffects = z.infer<typeof effectsSchema>;
 export const DEFAULT_EFFECTS: CursorEffects = effectsSchema.parse(undefined);
-/** What a merchant with nothing published yet starts from: an effect already picked. The schema
- *  default stays off so configs saved before effects existed don't start showing one. */
-export const STARTER_EFFECTS: CursorEffects = { ...DEFAULT_EFFECTS, enabled: true, style: "snow" };
+/** What a merchant with nothing published yet starts from: an effect and the cart burst already on.
+ *  The schema defaults stay off so configs saved before effects existed don't start showing them. */
+export const STARTER_EFFECTS: CursorEffects = { ...DEFAULT_EFFECTS, enabled: true, style: "snow", cart_burst: true };
 
 // One cursor design. Liquid renders it from image_url, or from svg when there's no image.
 const designShape = {

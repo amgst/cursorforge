@@ -9,6 +9,9 @@
   var DEFAULT_COLORS = { stars: "#f5c518", snow: "#ffffff", hearts: "#e63950" };
   var CONFETTI_COLORS = ["#f4511e", "#f5c518", "#1f8a4c", "#2f80ed", "#e63950", "#9b51e0"];
   var LEAF_COLORS = ["#c0392b", "#d35400", "#e67e22", "#b7950b", "#8e5a2b"];
+  // Keep in sync with BURST_STYLES and BURST_DEFAULT_COLORS in src/lib/cursor-config.ts.
+  var BURST_STYLES = ["confetti", "hearts", "stars", "cursor"];
+  var BURST_COLORS = { hearts: "#e63950", stars: "#f5c518" };
   // Particles per density step on a 1280x800 viewport; scaled by the viewport's area.
   var PER_DENSITY = 6;
   var MAX_RATIO = 2;
@@ -24,7 +27,15 @@
     options = options || {};
     var style = STYLES.indexOf(options.style) >= 0 ? options.style : null;
     var color = /^#[0-9a-f]{6}$/i.test(options.color || "") ? options.color : null;
+    var burstStyle = BURST_STYLES.indexOf(options.burstStyle) >= 0 ? options.burstStyle : "confetti";
+    var burstImage = typeof options.burstImage === "string" && options.burstImage ? options.burstImage : null;
+    // A cursor burst needs an image; without one it falls back to confetti.
+    if (burstStyle === "cursor" && !burstImage) burstStyle = "confetti";
+    var burstColor = /^#[0-9a-f]{6}$/i.test(options.burstColor || "") ? options.burstColor : null;
     return {
+      burstStyle: burstStyle,
+      burstColor: burstColor || BURST_COLORS[burstStyle] || null,
+      burstImage: burstStyle === "cursor" ? burstImage : null,
       style: style,
       color: color || (style && DEFAULT_COLORS[style]) || "#f5c518",
       density: Math.round(clamp(options.density, 1, 10, 5)),
@@ -84,7 +95,7 @@
 
   /**
    * Draws effects on `canvas`, which should cover the area they fall over.
-   * Returns { update(options), burst(), destroy() }. options.style null = no falling effect (bursts only).
+   * Returns { update(options), burst(origin), destroy() }. options.style null = no falling effect (bursts only).
    */
   function create(config) {
     var canvas = config.canvas;
@@ -97,6 +108,39 @@
     var frame = 0;
     var lastTime = 0;
     var paused = false;
+    var burstImage = null;
+
+    function loadBurstImage() {
+      if (!opts.burstImage) {
+        burstImage = null;
+        return;
+      }
+      if (burstImage && burstImage.getAttribute("src") === opts.burstImage) return;
+      // Drawn only, never read back, so a cross-origin image needs no CORS.
+      burstImage = new Image();
+      burstImage.decoding = "async";
+      burstImage.src = opts.burstImage;
+    }
+    loadBurstImage();
+
+    function drawBurstPiece(piece, alpha) {
+      if (piece.style === "cursor") {
+        if (burstImage && burstImage.complete && burstImage.naturalWidth) {
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(piece.x, piece.y);
+          ctx.rotate(piece.rotation);
+          var ratio = burstImage.naturalHeight / burstImage.naturalWidth || 1;
+          ctx.drawImage(burstImage, -piece.size / 2, (-piece.size * ratio) / 2, piece.size, piece.size * ratio);
+          ctx.restore();
+          return;
+        }
+        // Image not loaded (yet, or it failed): draw confetti in its place.
+        drawShape("confetti", piece, alpha);
+        return;
+      }
+      drawShape(piece.style === "confetti" ? "confetti" : piece.style, piece, alpha);
+    }
 
     function resize() {
       var box = canvas.getBoundingClientRect();
@@ -199,7 +243,7 @@
         piece.y += piece.vy * dt;
         piece.rotation += piece.spin * dt;
         var remaining = 1 - piece.age / piece.life;
-        drawShape("confetti", piece, Math.min(1, remaining * 3));
+        drawBurstPiece(piece, Math.min(1, remaining * 3));
       }
       return confetti.length > 0;
     }
@@ -224,28 +268,50 @@
       if (!frame && !paused) frame = requestAnimationFrame(step);
     }
 
-    // Two party poppers from the bottom corners, aimed up and inward.
-    function burst() {
+    function burstPiece(x, y, angle, speed) {
+      var style = opts.burstStyle;
+      var big = style === "cursor" ? 1.9 : style === "confetti" ? 1 : 1.3;
+      return {
+        style: style,
+        x: x,
+        y: y,
+        vx: Math.sin(angle) * speed,
+        vy: -Math.cos(angle) * speed,
+        size: (8 + Math.random() * 6) * big,
+        phase: Math.random() * Math.PI * 2,
+        rotation: style === "cursor" ? (Math.random() - 0.5) * 0.8 : Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * (style === "cursor" ? 0.006 : 0.02),
+        color: style === "confetti" || style === "cursor" ? pick(CONFETTI_COLORS) : opts.burstColor,
+        age: 0,
+        life: 2600 + Math.random() * 1200,
+      };
+    }
+
+    // With an origin (in canvas pixels): one fountain from that point, such as the add-to-cart button.
+    // Without one: two party poppers from the bottom corners, aimed up and inward.
+    function burst(origin) {
       if (!width || !height) resize();
-      var pieces = Math.round(Math.min(160, 50 + width / 12));
+      loadBurstImage();
+      var fewer = opts.burstStyle === "cursor" ? 0.35 : opts.burstStyle === "confetti" ? 1 : 0.6;
       var power = Math.min(Math.max(height / 700, 0.7), 1.4);
-      for (var i = 0; i < pieces; i++) {
-        var fromLeft = i % 2 === 0;
-        var angle = (fromLeft ? -1 : 1) * (0.25 + Math.random() * 0.45);
-        var speed = (1.1 + Math.random() * 0.6) * power;
-        confetti.push({
-          x: fromLeft ? 0 : width,
-          y: height,
-          vx: Math.sin(-angle) * speed,
-          vy: -Math.cos(angle) * speed,
-          size: 8 + Math.random() * 6,
-          phase: Math.random() * Math.PI * 2,
-          rotation: Math.random() * Math.PI * 2,
-          spin: (Math.random() - 0.5) * 0.02,
-          color: pick(CONFETTI_COLORS),
-          age: 0,
-          life: 2600 + Math.random() * 1200,
-        });
+      var pieces;
+      if (origin && isFinite(origin.x) && isFinite(origin.y)) {
+        var x = Math.min(Math.max(origin.x, 0), width);
+        var y = Math.min(Math.max(origin.y, 0), height);
+        pieces = Math.round(Math.min(110, 40 + width / 20) * fewer);
+        // Weaker near the top of the screen so pieces don't fly off it straight away.
+        var lift = Math.min(Math.max(y / height, 0.35), 1) * power;
+        for (var j = 0; j < pieces; j++) {
+          var spread = (Math.random() - 0.5) * 2.2;
+          confetti.push(burstPiece(x, y, spread, (0.55 + Math.random() * 0.7) * lift));
+        }
+      } else {
+        pieces = Math.round(Math.min(160, 50 + width / 12) * fewer);
+        for (var i = 0; i < pieces; i++) {
+          var fromLeft = i % 2 === 0;
+          var angle = (fromLeft ? 1 : -1) * (0.25 + Math.random() * 0.45);
+          confetti.push(burstPiece(fromLeft ? 0 : width, height, angle, (1.1 + Math.random() * 0.6) * power));
+        }
       }
       start();
     }
@@ -273,6 +339,7 @@
         var previous = opts;
         opts = normalize(options);
         if (opts.style !== previous.style) flakes = [];
+        loadBurstImage();
         // Same effect: adjust the flakes already falling so slider changes show right away.
         var fallScale = (0.015 + opts.speed * 0.011) / (0.015 + previous.speed * 0.011);
         var sizeScale = opts.size / previous.size;
@@ -326,13 +393,47 @@
     document.body.appendChild(canvas);
     effects = create({
       canvas: canvas,
-      options: { style: style, color: data.color, density: data.density, speed: data.speed, size: data.size },
+      options: {
+        style: style,
+        color: data.color,
+        density: data.density,
+        speed: data.speed,
+        size: data.size,
+        burstStyle: data.burstStyle,
+        burstColor: data.burstColor,
+        burstImage: data.burstImage,
+      },
     });
     return effects;
   }
 
   if (style) mount();
   if (!cartBurst) return;
+
+  // The button the shopper last pressed, so the burst can come out of it. Capture phase, so themes
+  // that stop the click still let us see it; click also covers Enter and Space on a focused button.
+  var PRESS_WINDOW = 8000;
+  var lastPress = null;
+  document.addEventListener(
+    "click",
+    function (event) {
+      var target = event.target;
+      var button = target && target.closest ? target.closest('button, input[type="submit"], input[type="button"], [role="button"], a') : null;
+      lastPress = button ? { el: button, time: Date.now() } : null;
+    },
+    true,
+  );
+
+  function pressedOrigin() {
+    if (!lastPress || Date.now() - lastPress.time > PRESS_WINDOW) return null;
+    var el = lastPress.el;
+    lastPress = null;
+    if (!el.isConnected) return null;
+    var box = el.getBoundingClientRect();
+    // Hidden or scrolled out of view (some themes swap the button for a cart drawer): use the corners.
+    if (!box.width || !box.height || box.bottom < 0 || box.top > window.innerHeight) return null;
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  }
 
   // Themes that add to cart without leaving the page (fetch or XHR to /cart/add).
   if (typeof PerformanceObserver === "function") {
@@ -343,7 +444,7 @@
           var entry = entries[i];
           var ok = !entry.responseStatus || entry.responseStatus < 400;
           if (ok && CART_ADD.test(entry.name.split("?")[0])) {
-            mount().burst();
+            mount().burst(pressedOrigin());
             return;
           }
         }
